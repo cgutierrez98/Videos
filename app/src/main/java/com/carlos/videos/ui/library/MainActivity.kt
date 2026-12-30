@@ -720,7 +720,7 @@ class MainActivity : AppCompatActivity() {
             3 -> toggleFavorite(item)
             4 -> showAddToPlaylistDialog(item)
             5 -> LibraryDialogs.showVideoDetailsDialog(this, item, repository.getEffectiveDuration(item))
-            6 -> requestDeleteVideos(listOf(item.uri))
+            6 -> item.uri?.let { requestDeleteVideos(listOf(it)) }
             7 -> if (activePlaylist != null && playlistIdx > 0 && playlistStore.moveVideo(activePlaylist.id, playlistIdx, playlistIdx - 1)) rebuildUiState()
             8 -> if (activePlaylist != null && playlistIdx >= 0 && playlistStore.moveVideo(activePlaylist.id, playlistIdx, playlistIdx + 1)) rebuildUiState()
             9 -> if (activePlaylist != null && playlistStore.removeVideo(activePlaylist.id, item.uri.toString())) {
@@ -803,21 +803,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showRenameVideoDialog(item: VideoItem) {
-        val base = item.title.substringBeforeLast('.', item.title)
+        val uri = item.uri ?: return
+        val currentTitle = item.title.orEmpty()
+        val base = currentTitle.substringBeforeLast('.', currentTitle)
         LibraryDialogs.showSingleInputDialog(this, R.string.rename_video, R.string.rename_video_hint, base) { newBase ->
-            val finalName = LibraryPreferences.buildRenamedFilename(item.title, newBase)
-            if (finalName.isEmpty() || finalName == item.title) return@showSingleInputDialog
+            val finalName = LibraryPreferences.buildRenamedFilename(currentTitle, newBase)
+            if (finalName.isEmpty() || finalName == currentTitle) return@showSingleInputDialog
             try {
-                pendingRenameUri = item.uri
+                pendingRenameUri = uri
                 pendingRenameFilename = finalName
-                val intent = MediaStore.createWriteRequest(contentResolver, listOf(item.uri))
+                val intent = MediaStore.createWriteRequest(contentResolver, listOf(uri))
                 launchingInternalFlow = true
                 renameLauncher.launch(IntentSenderRequest.Builder(intent.intentSender).build())
             } catch (e: RuntimeException) {
                 launchingInternalFlow = false
                 pendingRenameUri = null
                 pendingRenameFilename = null
-                Log.w(TAG, "Unable to request rename for ${item.uri}", e)
+                Log.w(TAG, "Unable to request rename for $uri", e)
                 showToast(getString(R.string.video_rename_failed))
             }
         }
@@ -1003,10 +1005,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun shareVideo(item: VideoItem) {
+        val uri = item.uri ?: return
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "video/*"
-            putExtra(Intent.EXTRA_STREAM, item.uri)
-            clipData = ClipData.newUri(contentResolver, getString(R.string.video), item.uri)
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newUri(contentResolver, getString(R.string.video), uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         launchingInternalFlow = true
@@ -1143,7 +1146,10 @@ class MainActivity : AppCompatActivity() {
                     !result.success -> showToast(getString(R.string.update_check_failed))
                     !result.updateAvailable -> showToast(getString(R.string.up_to_date_message, currentVersion))
                     else -> {
-                        val info = result.releaseInfo
+                        val info = result.releaseInfo ?: run {
+                            showToast(getString(R.string.update_check_failed))
+                            return@post
+                        }
                         val notes = info.releaseNotes.ifEmpty { getString(R.string.update_no_notes) }
                         val downloadUrl = info.bestDownloadUrl
                         val builder = MaterialAlertDialogBuilder(this)
@@ -1199,7 +1205,7 @@ class MainActivity : AppCompatActivity() {
 
             val slice = visibleVideos.subList(start, end)
             intent.putStringArrayListExtra(VideoActivity.EXTRA_PLAYLIST_URIS, ArrayList(slice.map { it.uri.toString() }))
-            intent.putStringArrayListExtra(VideoActivity.EXTRA_PLAYLIST_TITLES, ArrayList(slice.map { it.title }))
+            intent.putStringArrayListExtra(VideoActivity.EXTRA_PLAYLIST_TITLES, ArrayList(slice.map { it.title.orEmpty() }))
             intent.putExtra(VideoActivity.EXTRA_PLAYLIST_SIZES, slice.map { it.sizeBytes }.toLongArray())
             intent.putExtra(VideoActivity.EXTRA_PLAYLIST_INDEX, tappedIndex - start)
         }

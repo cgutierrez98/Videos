@@ -2,8 +2,8 @@ package com.carlos.videos.ui.player
 
 import android.view.View
 import android.widget.FrameLayout
-import android.widget.VideoView
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,8 +11,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -36,7 +40,7 @@ import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
@@ -49,13 +53,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,21 +69,29 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.carlos.videos.R
-import com.carlos.videos.ui.theme.ElectricLime
-import com.carlos.videos.ui.theme.Obsidian
-import com.carlos.videos.ui.theme.OffWhite
+import com.carlos.videos.ui.theme.CinemaBlack
+import com.carlos.videos.ui.theme.StudioOffWhite
 import com.carlos.videos.util.VideoDurationFormatter
-import org.videolan.libvlc.util.VLCVideoLayout
+import kotlin.math.roundToInt
+
+private val GlassFill = Color(0x990A0A0C)
+private val GlassFillStrong = Color(0xCC0A0A0C)
+private val GlassBorder = Color(0x28FFFFFF)
 
 @Composable
 fun PlayerScreen(
@@ -90,6 +101,7 @@ fun PlayerScreen(
     callbacks: PlayerCallbacks
 ) {
     val showChrome = state.chromeVisible && !state.controlsLocked && !state.inPipMode
+    val haptics = LocalHapticFeedback.current
 
     Box(
         modifier = Modifier
@@ -108,10 +120,11 @@ fun PlayerScreen(
         // Buffering spinner
         if (state.isBuffering && !state.inPipMode) {
             CircularProgressIndicator(
-                color = OffWhite,
+                color = StudioOffWhite,
+                strokeWidth = 2.5.dp,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(48.dp)
+                    .size(42.dp)
             )
         }
 
@@ -123,7 +136,7 @@ fun PlayerScreen(
                     .statusBarsPadding()
                     .padding(top = 74.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (state.sleepBadgeText.isNotEmpty() || state.loopBadgeText.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -144,20 +157,21 @@ fun PlayerScreen(
 
                 AnimatedVisibility(visible = state.castingDeviceName.isNotEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = Color(0xCC111112)
+                        shape = CircleShape,
+                        color = GlassFillStrong,
+                        border = BorderStroke(0.5.dp, GlassBorder)
                     ) {
                         Row(
-                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.CastConnected, null, tint = ElectricLime, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.CastConnected, null, tint = StudioOffWhite, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.cast_connected_to, state.castingDeviceName),
-                                color = OffWhite,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
+                                color = StudioOffWhite,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.widthIn(max = 190.dp)
@@ -165,9 +179,9 @@ fun PlayerScreen(
                             TextButton(onClick = callbacks::onDisconnectCast) {
                                 Text(
                                     text = stringResource(R.string.cast_disconnect),
-                                    color = ElectricLime,
+                                    color = StudioOffWhite,
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                         }
@@ -176,27 +190,28 @@ fun PlayerScreen(
 
                 AnimatedVisibility(visible = state.backgroundAudioActive) {
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = Color(0xCC111112)
+                        shape = CircleShape,
+                        color = GlassFillStrong,
+                        border = BorderStroke(0.5.dp, GlassBorder)
                     ) {
                         Row(
-                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Headphones, null, tint = ElectricLime, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Headphones, null, tint = StudioOffWhite, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.background_audio_active),
-                                color = OffWhite,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                color = StudioOffWhite,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium
                             )
                             TextButton(onClick = callbacks::onReturnFromBackgroundAudio) {
                                 Text(
                                     text = stringResource(R.string.return_to_video),
-                                    color = ElectricLime,
+                                    color = StudioOffWhite,
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                         }
@@ -205,10 +220,10 @@ fun PlayerScreen(
 
                 AnimatedVisibility(
                     visible = state.gesturePillText.isNotEmpty(),
-                    enter = fadeIn(tween(120)),
+                    enter = fadeIn(tween(110)),
                     exit = fadeOut(tween(180))
                 ) {
-                    OverlayPill(text = state.gesturePillText, accentBorder = true)
+                    OverlayPill(text = state.gesturePillText, strong = true)
                 }
             }
         }
@@ -241,7 +256,7 @@ fun PlayerScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 118.dp)
+                .padding(bottom = 126.dp)
         ) {
             ScrubPreviewCard(
                 timeMs = state.scrubPreviewTimeMs,
@@ -266,21 +281,24 @@ fun PlayerScreen(
             exit = fadeOut(tween(180)),
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 16.dp)
+                .padding(start = 18.dp)
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color(0xAA111112),
-                border = BorderStroke(1.dp, ElectricLime.copy(alpha = 0.5f))
+                color = GlassFillStrong,
+                border = BorderStroke(0.5.dp, Color(0x55FFFFFF))
             ) {
                 IconButton(
-                    onClick = callbacks::onUnlockControls,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        callbacks.onUnlockControls()
+                    },
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = stringResource(R.string.unlock_controls),
-                        tint = ElectricLime
+                        tint = StudioOffWhite
                     )
                 }
             }
@@ -291,17 +309,17 @@ fun PlayerScreen(
             Surface(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = 24.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = Color(0xEE111112),
-                border = BorderStroke(1.dp, Color(0x55FF5252))
+                    .padding(horizontal = 28.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = GlassFillStrong,
+                border = BorderStroke(0.5.dp, Color(0x66FF453A))
             ) {
                 Text(
                     text = stringResource(R.string.video_playback_error),
-                    color = OffWhite,
-                    fontSize = 15.sp,
+                    color = StudioOffWhite,
+                    fontSize = 14.5.sp,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(20.dp)
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp)
                 )
             }
         }
@@ -317,18 +335,18 @@ private fun PlayerHeaderBar(state: PlayerUiState, callbacks: PlayerCallbacks) {
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xD9000000), Color.Transparent)
+                    colors = listOf(Color(0xCC000000), Color.Transparent)
                 )
             )
             .statusBarsPadding()
-            .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 18.dp),
+            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 22.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = callbacks::onBack) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.back),
-                tint = OffWhite
+                tint = StudioOffWhite
             )
         }
         Column(
@@ -338,18 +356,19 @@ private fun PlayerHeaderBar(state: PlayerUiState, callbacks: PlayerCallbacks) {
         ) {
             Text(
                 text = state.title.ifEmpty { stringResource(R.string.app_name) },
-                color = OffWhite,
+                color = StudioOffWhite,
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.2).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (state.details.isNotEmpty()) {
                 Text(
                     text = state.details,
-                    color = Color(0xFFD0D5E2),
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    color = Color(0xB8F5F5F7),
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 11.5.sp,
                     maxLines = 1
                 )
             }
@@ -359,7 +378,8 @@ private fun PlayerHeaderBar(state: PlayerUiState, callbacks: PlayerCallbacks) {
             Icon(
                 imageVector = if (connected) Icons.Default.CastConnected else Icons.Default.Cast,
                 contentDescription = stringResource(R.string.cast_button_desc),
-                tint = if (connected) ElectricLime else OffWhite
+                tint = if (connected) StudioOffWhite else Color(0xCCF5F5F7),
+                modifier = Modifier.size(22.dp)
             )
         }
         if (state.isPipSupported) {
@@ -367,16 +387,17 @@ private fun PlayerHeaderBar(state: PlayerUiState, callbacks: PlayerCallbacks) {
                 Icon(
                     imageVector = Icons.Default.PictureInPictureAlt,
                     contentDescription = stringResource(R.string.enter_pip),
-                    tint = OffWhite
+                    tint = Color(0xCCF5F5F7),
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
         Box {
             IconButton(onClick = { menuExpanded = true }) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = Icons.Default.MoreHoriz,
                     contentDescription = stringResource(R.string.more_player_options),
-                    tint = OffWhite
+                    tint = StudioOffWhite
                 )
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -437,90 +458,113 @@ private fun PlayerHeaderBar(state: PlayerUiState, callbacks: PlayerCallbacks) {
 @Composable
 private fun CenterPlaybackControls(state: PlayerUiState, callbacks: PlayerCallbacks) {
     val stepMs = state.seekStepSeconds * 1000L
+    val haptics = LocalHapticFeedback.current
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         if (state.hasPlaylist) {
             Surface(
                 shape = CircleShape,
-                color = Color(0x99111112),
+                color = GlassFill,
+                border = BorderStroke(0.5.dp, GlassBorder),
                 modifier = Modifier.alpha(if (state.canPrev) 1f else 0.35f)
             ) {
                 IconButton(
                     onClick = callbacks::onPrev,
                     enabled = state.canPrev,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(46.dp)
                 ) {
-                    Icon(Icons.Default.SkipPrevious, stringResource(R.string.previous_video), tint = OffWhite)
+                    Icon(
+                        Icons.Default.SkipPrevious,
+                        stringResource(R.string.previous_video),
+                        tint = StudioOffWhite
+                    )
                 }
             }
         }
         Surface(
             shape = CircleShape,
-            color = Color(0x99111112),
+            color = GlassFill,
+            border = BorderStroke(0.5.dp, GlassBorder),
             modifier = Modifier
                 .size(54.dp)
                 .clip(CircleShape)
-                .clickable { callbacks.onSeekBy(-stepMs) }
+                .clickable {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    callbacks.onSeekBy(-stepMs)
+                }
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    text = "-${state.seekStepSeconds}",
-                    color = OffWhite,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    text = "-${state.seekStepSeconds}s",
+                    color = StudioOffWhite,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
                 )
             }
         }
         Surface(
             shape = CircleShape,
-            color = Color(0xC0111112),
-            border = BorderStroke(1.5.dp, ElectricLime.copy(alpha = 0.7f))
+            color = StudioOffWhite,
+            modifier = Modifier.size(68.dp)
         ) {
             IconButton(
-                onClick = callbacks::onTogglePlayPause,
-                modifier = Modifier.size(66.dp)
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    callbacks.onTogglePlayPause()
+                },
+                modifier = Modifier.fillMaxSize()
             ) {
                 Icon(
                     imageVector = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = stringResource(R.string.play_pause),
-                    tint = ElectricLime,
+                    tint = CinemaBlack,
                     modifier = Modifier.size(34.dp)
                 )
             }
         }
         Surface(
             shape = CircleShape,
-            color = Color(0x99111112),
+            color = GlassFill,
+            border = BorderStroke(0.5.dp, GlassBorder),
             modifier = Modifier
                 .size(54.dp)
                 .clip(CircleShape)
-                .clickable { callbacks.onSeekBy(stepMs) }
+                .clickable {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    callbacks.onSeekBy(stepMs)
+                }
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    text = "+${state.seekStepSeconds}",
-                    color = OffWhite,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    text = "+${state.seekStepSeconds}s",
+                    color = StudioOffWhite,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
                 )
             }
         }
         if (state.hasPlaylist) {
             Surface(
                 shape = CircleShape,
-                color = Color(0x99111112),
+                color = GlassFill,
+                border = BorderStroke(0.5.dp, GlassBorder),
                 modifier = Modifier.alpha(if (state.canNext) 1f else 0.35f)
             ) {
                 IconButton(
                     onClick = callbacks::onNext,
                     enabled = state.canNext,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(46.dp)
                 ) {
-                    Icon(Icons.Default.SkipNext, stringResource(R.string.next_video), tint = OffWhite)
+                    Icon(
+                        Icons.Default.SkipNext,
+                        stringResource(R.string.next_video),
+                        tint = StudioOffWhite
+                    )
                 }
             }
         }
@@ -530,9 +574,9 @@ private fun CenterPlaybackControls(state: PlayerUiState, callbacks: PlayerCallba
 @Composable
 private fun ScrubPreviewCard(timeMs: Long, bitmap: android.graphics.Bitmap?) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = Color(0xEE111112),
-        border = BorderStroke(1.dp, ElectricLime)
+        shape = RoundedCornerShape(12.dp),
+        color = GlassFillStrong,
+        border = BorderStroke(0.5.dp, Color(0x44FFFFFF))
     ) {
         Column(
             modifier = Modifier.padding(4.dp),
@@ -544,17 +588,17 @@ private fun ScrubPreviewCard(timeMs: Long, bitmap: android.graphics.Bitmap?) {
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(width = 144.dp, height = 81.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .size(width = 152.dp, height = 86.dp)
+                        .clip(RoundedCornerShape(8.dp))
                 )
             }
             Text(
                 text = VideoDurationFormatter.format(timeMs),
                 fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp,
-                color = ElectricLime,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                color = StudioOffWhite,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
     }
@@ -566,17 +610,19 @@ private fun PlayerBottomControls(state: PlayerUiState, callbacks: PlayerCallback
     val sliderFraction = if (state.durationMs > 0L) {
         (displayedPos.toFloat() / state.durationMs).coerceIn(0f, 1f)
     } else 0f
+    val haptics = LocalHapticFeedback.current
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, Color(0xE6000000))
+                    colors = listOf(Color.Transparent, Color(0xD9000000))
                 )
             )
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -585,76 +631,185 @@ private fun PlayerBottomControls(state: PlayerUiState, callbacks: PlayerCallback
             Text(
                 text = VideoDurationFormatter.format(displayedPos),
                 fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-                color = OffWhite,
-                modifier = Modifier.widthIn(min = 46.dp)
+                fontSize = 11.5.sp,
+                color = StudioOffWhite,
+                modifier = Modifier.widthIn(min = 48.dp)
             )
-            Slider(
-                value = sliderFraction,
-                onValueChange = { fraction ->
-                    val target = (fraction * state.durationMs).toLong()
-                    if (!state.isScrubbing) callbacks.onScrubStart(target)
-                    else callbacks.onScrubChange(target)
-                },
-                onValueChangeFinished = {
-                    callbacks.onScrubEnd(state.scrubPreviewTimeMs)
-                },
+            SlimCinemaScrubber(
+                fraction = sliderFraction,
                 enabled = state.durationMs > 0L,
-                colors = SliderDefaults.colors(
-                    thumbColor = ElectricLime,
-                    activeTrackColor = ElectricLime,
-                    inactiveTrackColor = Color(0x4DFFFFFF)
-                ),
+                isScrubbing = state.isScrubbing,
+                onScrubStart = { f -> callbacks.onScrubStart((f * state.durationMs).toLong()) },
+                onScrubChange = { f -> callbacks.onScrubChange((f * state.durationMs).toLong()) },
+                onScrubEnd = { f -> callbacks.onScrubEnd((f * state.durationMs).toLong()) },
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 4.dp)
+                    .padding(horizontal = 10.dp)
             )
             Text(
                 text = if (state.durationMs > 0L) VideoDurationFormatter.format(state.durationMs) else "0:00",
                 fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-                color = Color(0xFFD0D5E2),
+                fontSize = 11.5.sp,
+                color = Color(0xB8F5F5F7),
                 textAlign = TextAlign.End,
-                modifier = Modifier.widthIn(min = 46.dp)
+                modifier = Modifier.widthIn(min = 48.dp)
             )
         }
-        Spacer(modifier = Modifier.height(2.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+        Spacer(modifier = Modifier.height(10.dp))
+        // Floating frosted pill toolbar
+        Surface(
+            shape = CircleShape,
+            color = GlassFill,
+            border = BorderStroke(0.5.dp, GlassBorder)
         ) {
-            IconButton(onClick = callbacks::onLockControls) {
-                Icon(Icons.Default.LockOpen, stringResource(R.string.lock_controls), tint = OffWhite)
-            }
-            Text(
-                text = state.speedLabel,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                color = OffWhite,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = callbacks::onOpenSpeedDialog)
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-            )
-            IconButton(onClick = callbacks::onCycleScaleMode) {
-                Icon(Icons.Default.AspectRatio, stringResource(R.string.aspect_ratio), tint = OffWhite)
-            }
-            IconButton(onClick = callbacks::onOpenTracksDialog) {
-                Icon(Icons.Default.Subtitles, stringResource(R.string.tracks_title), tint = OffWhite)
-            }
-            IconButton(onClick = callbacks::onOpenEqualizerDialog) {
-                Icon(
-                    Icons.Default.Equalizer,
-                    stringResource(R.string.equalizer_title),
-                    tint = if (state.isEqOrBoostActive) ElectricLime else OffWhite
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    callbacks.onLockControls()
+                }) {
+                    Icon(
+                        Icons.Default.LockOpen,
+                        stringResource(R.string.lock_controls),
+                        tint = StudioOffWhite,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Text(
+                    text = state.speedLabel,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.5.sp,
+                    color = StudioOffWhite,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (state.speedLabel != "1.0x" && state.speedLabel != "1x") Color(0x33FFFFFF) else Color.Transparent)
+                        .clickable(onClick = callbacks::onOpenSpeedDialog)
+                        .padding(horizontal = 11.dp, vertical = 7.dp)
                 )
-            }
-            IconButton(onClick = callbacks::onToggleOrientation) {
-                Icon(Icons.Default.ScreenRotation, stringResource(R.string.rotate_screen), tint = OffWhite)
+                IconButton(onClick = callbacks::onCycleScaleMode) {
+                    Icon(
+                        Icons.Default.AspectRatio,
+                        stringResource(R.string.aspect_ratio),
+                        tint = StudioOffWhite,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = callbacks::onOpenTracksDialog) {
+                    Icon(
+                        Icons.Default.Subtitles,
+                        stringResource(R.string.tracks_title),
+                        tint = StudioOffWhite,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = callbacks::onOpenEqualizerDialog) {
+                    Icon(
+                        Icons.Default.Equalizer,
+                        stringResource(R.string.equalizer_title),
+                        tint = if (state.isEqOrBoostActive) StudioOffWhite else Color(0xB8F5F5F7),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = callbacks::onToggleOrientation) {
+                    Icon(
+                        Icons.Default.ScreenRotation,
+                        stringResource(R.string.rotate_screen),
+                        tint = StudioOffWhite,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SlimCinemaScrubber(
+    fraction: Float,
+    enabled: Boolean,
+    isScrubbing: Boolean,
+    onScrubStart: (Float) -> Unit,
+    onScrubChange: (Float) -> Unit,
+    onScrubEnd: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val trackHeight by animateDpAsState(
+        targetValue = if (isScrubbing) 6.dp else 3.5.dp,
+        animationSpec = tween(120),
+        label = "scrubber_height"
+    )
+    val thumbSize by animateDpAsState(
+        targetValue = if (isScrubbing) 14.dp else 9.dp,
+        animationSpec = tween(120),
+        label = "thumb_size"
+    )
+    var lastFraction by remember { mutableFloatStateOf(fraction) }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .height(28.dp)
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                detectTapGestures { offset ->
+                    val f = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    lastFraction = f
+                    onScrubStart(f)
+                    onScrubEnd(f)
+                }
+            }
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        val f = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        lastFraction = f
+                        onScrubStart(f)
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        val f = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                        lastFraction = f
+                        onScrubChange(f)
+                    },
+                    onDragEnd = { onScrubEnd(lastFraction) },
+                    onDragCancel = { onScrubEnd(lastFraction) }
+                )
+            },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        val density = LocalDensity.current
+        val widthPx = with(density) { maxWidth.toPx() }
+        val thumbPx = with(density) { thumbSize.toPx() }
+        val offsetX = ((widthPx - thumbPx) * fraction.coerceIn(0f, 1f)).roundToInt()
+
+        // Track background
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(trackHeight)
+                .clip(CircleShape)
+                .background(Color(0x40FFFFFF))
+        )
+        // Active progress
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .height(trackHeight)
+                .clip(CircleShape)
+                .background(StudioOffWhite)
+        )
+        // Minimal thumb
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(offsetX, 0) }
+                .size(thumbSize)
+                .clip(CircleShape)
+                .background(StudioOffWhite)
+        )
     }
 }
 
@@ -662,19 +817,19 @@ private fun PlayerBottomControls(state: PlayerUiState, callbacks: PlayerCallback
 private fun OverlayPill(
     text: String,
     modifier: Modifier = Modifier,
-    accentBorder: Boolean = false
+    strong: Boolean = false
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = Color(0xCC111112),
-        border = if (accentBorder) BorderStroke(1.dp, ElectricLime.copy(alpha = 0.5f)) else null
+        shape = CircleShape,
+        color = if (strong) GlassFillStrong else GlassFill,
+        border = BorderStroke(0.5.dp, if (strong) Color(0x40FFFFFF) else GlassBorder)
     ) {
         Text(
             text = text,
-            color = OffWhite,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
+            color = StudioOffWhite,
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
         )

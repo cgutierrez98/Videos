@@ -4,6 +4,13 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -13,7 +20,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +58,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistAdd
@@ -63,13 +70,11 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -82,10 +87,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +108,8 @@ import com.carlos.videos.R
 import com.carlos.videos.data.LibraryFilterEngine
 import com.carlos.videos.data.VideoItem
 import com.carlos.videos.media.ThumbnailLoader
+import com.carlos.videos.ui.theme.CinemaBlack
+import com.carlos.videos.ui.theme.StudioOffWhite
 import com.carlos.videos.ui.theme.VideosThemeDefaults
 
 @Composable
@@ -107,7 +118,6 @@ fun LibraryScreen(
     thumbnailLoader: ThumbnailLoader,
     callbacks: LibraryCallbacks
 ) {
-    val colors = VideosThemeDefaults.colors
     val configuration = LocalConfiguration.current
     val spanCount = remember(state.gridMode, configuration.screenWidthDp) {
         if (!state.gridMode) 1 else maxOf(2, configuration.screenWidthDp / 180)
@@ -125,7 +135,7 @@ fun LibraryScreen(
             // Header / Contextual Selection Bar
             AnimatedContent(
                 targetState = state.selectionMode,
-                transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
                 label = "header_selection"
             ) { selecting ->
                 if (selecting) {
@@ -135,7 +145,7 @@ fun LibraryScreen(
                         callbacks = callbacks
                     )
                 } else {
-                    EditorialHeader(
+                    CinemaHeader(
                         countLabel = state.libraryCountLabel,
                         state = state,
                         callbacks = callbacks
@@ -143,10 +153,10 @@ fun LibraryScreen(
                 }
             }
 
-            // Hero Continue Watching Card
+            // Cinematic Hero Continue Watching Card
             AnimatedVisibility(
                 visible = state.heroVideo != null && !state.selectionMode,
-                enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+                enter = expandVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(tween(240)),
                 exit = shrinkVertically(tween(180)) + fadeOut(tween(150))
             ) {
                 state.heroVideo?.let { hero ->
@@ -159,13 +169,13 @@ fun LibraryScreen(
                 }
             }
 
-            // Search Bar
-            EditorialSearchBar(
+            // Capsule Search Bar
+            CinemaSearchBar(
                 query = state.searchQuery,
                 onQueryChange = callbacks::onSearchQueryChanged
             )
 
-            // Primary Filter & Control Chips
+            // Primary Filter & Control Pills
             PrimaryControlsRow(state = state, callbacks = callbacks)
 
             // Folder Chips
@@ -199,7 +209,7 @@ fun LibraryScreen(
             AnimatedVisibility(visible = state.filterMode == LibraryFilterEngine.FILTER_HIDDEN) {
                 BannerRow(
                     text = state.privateBannerText,
-                    actionLabel = stringResource(R.string.lock_private_zone).uppercase(),
+                    actionLabel = stringResource(R.string.lock_private_zone),
                     onAction = callbacks::onLockPrivateZone
                 )
             }
@@ -211,7 +221,7 @@ fun LibraryScreen(
             ) {
                 BannerRow(
                     text = state.telemetryBannerText,
-                    actionLabel = stringResource(R.string.show_all_videos).uppercase(),
+                    actionLabel = stringResource(R.string.show_all_videos),
                     onAction = { callbacks.onFilterSelected(LibraryFilterEngine.FILTER_ALL) }
                 )
             }
@@ -220,36 +230,35 @@ fun LibraryScreen(
             AnimatedVisibility(visible = state.showLimitedAccessBanner) {
                 BannerRow(
                     text = stringResource(R.string.limited_access_message),
-                    actionLabel = stringResource(R.string.manage_access).uppercase(),
+                    actionLabel = stringResource(R.string.manage_access),
                     onAction = callbacks::onRequestPermissions
                 )
             }
 
-            // Body: Grid/List or Empty/Loading State
+            // Body: Grid/List or Skeleton/Empty State
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                if (state.emptyReason != LibraryEmptyReason.NONE) {
-                    EmptyOrStatusState(
-                        reason = state.emptyReason,
-                        onAction = { callbacks.onEmptyActionClick(state.emptyReason) }
+                when (state.emptyReason) {
+                    LibraryEmptyReason.LOADING -> LoadingSkeletonGrid(
+                        gridMode = state.gridMode,
+                        spanCount = spanCount
                     )
-                } else {
-                    LazyVerticalGrid(
+                    LibraryEmptyReason.NONE -> LazyVerticalGrid(
                         columns = GridCells.Fixed(spanCount),
                         modifier = Modifier
                             .fillMaxSize()
                             .navigationBarsPadding(),
                         contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 8.dp,
-                            bottom = 28.dp
+                            start = 18.dp,
+                            end = 18.dp,
+                            top = 10.dp,
+                            bottom = 32.dp
                         ),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (state.gridMode) 20.dp else 10.dp)
                     ) {
                         items(
                             items = state.videos,
@@ -276,6 +285,10 @@ fun LibraryScreen(
                             }
                         }
                     }
+                    else -> EmptyOrStatusState(
+                        reason = state.emptyReason,
+                        onAction = { callbacks.onEmptyActionClick(state.emptyReason) }
+                    )
                 }
             }
         }
@@ -283,7 +296,7 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun EditorialHeader(
+private fun CinemaHeader(
     countLabel: String,
     state: LibraryUiState,
     callbacks: LibraryCallbacks
@@ -294,33 +307,41 @@ private fun EditorialHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 6.dp),
+            .padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.editorial_kicker).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.accentText
-            )
-            Text(
-                text = stringResource(R.string.video_library_title).uppercase(),
+                text = stringResource(R.string.video_library_title),
                 style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = countLabel.uppercase(),
+                text = countLabel,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Box {
-            IconButton(onClick = { menuExpanded = true }) {
-                Icon(
-                    imageVector = Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.library_options),
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
+            Surface(
+                shape = CircleShape,
+                color = colors.bannerBackground,
+                border = BorderStroke(0.5.dp, colors.outline)
+            ) {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreHoriz,
+                        contentDescription = stringResource(R.string.library_options),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
             DropdownMenu(
                 expanded = menuExpanded,
@@ -386,51 +407,55 @@ private fun SelectionActionBar(
     callbacks: LibraryCallbacks
 ) {
     val colors = VideosThemeDefaults.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .background(colors.accentSoft)
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        color = colors.bannerBackground,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        IconButton(onClick = callbacks::onExitSelection) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.exit_selection))
-        }
-        Text(
-            text = stringResource(R.string.selection_count, selectedCount),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        IconButton(onClick = callbacks::onSelectAll) {
-            Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.select_all))
-        }
-        IconButton(onClick = callbacks::onBatchPlaylist) {
-            Icon(Icons.Default.PlaylistAdd, contentDescription = stringResource(R.string.add_to_playlist))
-        }
-        IconButton(onClick = callbacks::onBatchFavorite) {
-            Icon(Icons.Default.FavoriteBorder, contentDescription = stringResource(R.string.add_to_favorites))
-        }
-        IconButton(onClick = callbacks::onBatchShare) {
-            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.share_video))
-        }
-        IconButton(onClick = callbacks::onBatchToggleHidden) {
-            Icon(
-                imageVector = if (inHiddenZone) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                contentDescription = stringResource(
-                    if (inHiddenZone) R.string.batch_unhide else R.string.batch_hide
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = callbacks::onExitSelection) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.exit_selection))
+            }
+            Text(
+                text = stringResource(R.string.selection_count, selectedCount),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            IconButton(onClick = callbacks::onSelectAll) {
+                Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.select_all))
+            }
+            IconButton(onClick = callbacks::onBatchPlaylist) {
+                Icon(Icons.Default.PlaylistAdd, contentDescription = stringResource(R.string.add_to_playlist))
+            }
+            IconButton(onClick = callbacks::onBatchFavorite) {
+                Icon(Icons.Default.FavoriteBorder, contentDescription = stringResource(R.string.add_to_favorites))
+            }
+            IconButton(onClick = callbacks::onBatchShare) {
+                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.share_video))
+            }
+            IconButton(onClick = callbacks::onBatchToggleHidden) {
+                Icon(
+                    imageVector = if (inHiddenZone) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                    contentDescription = stringResource(
+                        if (inHiddenZone) R.string.batch_unhide else R.string.batch_hide
+                    )
                 )
-            )
-        }
-        IconButton(onClick = callbacks::onBatchDelete) {
-            Icon(
-                Icons.Default.Delete,
-                contentDescription = stringResource(R.string.delete_video),
-                tint = colors.danger
-            )
+            }
+            IconButton(onClick = callbacks::onBatchDelete) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = stringResource(R.string.delete_video),
+                    tint = colors.danger
+                )
+            }
         }
     }
 }
@@ -446,82 +471,125 @@ private fun HeroContinueCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .padding(horizontal = 18.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onResume),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, colors.accentText.copy(alpha = 0.65f))
+        shape = RoundedCornerShape(18.dp),
+        color = colors.placeholder,
+        border = BorderStroke(0.5.dp, colors.outline)
     ) {
-        Row(
-            modifier = Modifier.padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2.05f)
         ) {
+            VideoThumbnail(
+                item = hero.item,
+                thumbnailLoader = thumbnailLoader,
+                modifier = Modifier.fillMaxSize()
+            )
+            // Cinematic bottom gradient scrim
             Box(
                 modifier = Modifier
-                    .width(116.dp)
-                    .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(colors.placeholder)
-            ) {
-                VideoThumbnail(
-                    item = hero.item,
-                    thumbnailLoader = thumbnailLoader,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.hero_continue_kicker),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.accentText,
-                        modifier = Modifier.weight(1f)
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color(0x260A0A0C),
+                            0.42f to Color(0x400A0A0C),
+                            1.0f to Color(0xE80A0A0C)
+                        )
                     )
+            )
+            // Dismiss button
+            Surface(
+                shape = CircleShape,
+                color = Color(0x660A0A0C),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDismiss)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.hero_dismiss_desc),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .size(22.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onDismiss)
-                            .padding(3.dp)
+                        tint = StudioOffWhite,
+                        modifier = Modifier.size(15.dp)
                     )
                 }
+            }
+            // Kicker badge top-left
+            Surface(
+                shape = CircleShape,
+                color = Color(0x660A0A0C),
+                border = BorderStroke(0.5.dp, Color(0x33FFFFFF)),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+            ) {
                 Text(
-                    text = hero.item.title ?: "",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = stringResource(R.string.hero_continue_kicker),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = StudioOffWhite,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { hero.progressFraction.coerceIn(0.02f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp)),
-                    color = colors.accent,
-                    trackColor = colors.outline
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            }
+            // Bottom title, progress & play button
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = hero.item.title ?: "",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = StudioOffWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.92f)
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x4DFFFFFF))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(hero.progressFraction.coerceIn(0.03f, 1f))
+                                .height(3.dp)
+                                .clip(CircleShape)
+                                .background(StudioOffWhite)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(5.dp))
                     Text(
                         text = hero.progressLabel,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
+                        color = Color(0xCCF5F5F7),
+                        maxLines = 1
                     )
-                    Text(
-                        text = stringResource(R.string.hero_resume_action),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.accentText
-                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = StudioOffWhite,
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = stringResource(R.string.hero_resume_action),
+                            tint = CinemaBlack,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         }
@@ -529,7 +597,7 @@ private fun HeroContinueCard(
 }
 
 @Composable
-private fun EditorialSearchBar(
+private fun CinemaSearchBar(
     query: String,
     onQueryChange: (String) -> Unit
 ) {
@@ -539,11 +607,11 @@ private fun EditorialSearchBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp)
-            .height(46.dp),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, colors.outline)
+            .padding(horizontal = 18.dp, vertical = 8.dp)
+            .height(44.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = colors.bannerBackground,
+        border = BorderStroke(0.5.dp, colors.outline)
     ) {
         Row(
             modifier = Modifier
@@ -555,7 +623,7 @@ private fun EditorialSearchBar(
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -585,7 +653,7 @@ private fun EditorialSearchBar(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.clear_search),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
@@ -596,34 +664,34 @@ private fun EditorialSearchBar(
 @Composable
 private fun PrimaryControlsRow(state: LibraryUiState, callbacks: LibraryCallbacks) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         item {
-            TacticalChip(
-                label = stringResource(R.string.filter_all).uppercase(),
+            PillChip(
+                label = stringResource(R.string.filter_all),
                 selected = state.filterMode == LibraryFilterEngine.FILTER_ALL,
                 onClick = { callbacks.onFilterSelected(LibraryFilterEngine.FILTER_ALL) }
             )
         }
         item {
-            TacticalChip(
-                label = stringResource(R.string.filter_recent).uppercase(),
+            PillChip(
+                label = stringResource(R.string.filter_recent),
                 selected = state.filterMode == LibraryFilterEngine.FILTER_RECENT,
                 onClick = { callbacks.onFilterSelected(LibraryFilterEngine.FILTER_RECENT) }
             )
         }
         item {
-            TacticalChip(
-                label = stringResource(R.string.filter_favorites).uppercase(),
+            PillChip(
+                label = stringResource(R.string.filter_favorites),
                 selected = state.filterMode == LibraryFilterEngine.FILTER_FAVORITES,
                 onClick = { callbacks.onFilterSelected(LibraryFilterEngine.FILTER_FAVORITES) }
             )
         }
         item {
-            TacticalChip(
-                label = stringResource(R.string.filter_playlists).uppercase(),
+            PillChip(
+                label = stringResource(R.string.filter_playlists),
                 selected = state.filterMode == LibraryFilterEngine.FILTER_PLAYLISTS,
                 onClick = { callbacks.onFilterSelected(LibraryFilterEngine.FILTER_PLAYLISTS) }
             )
@@ -632,23 +700,31 @@ private fun PrimaryControlsRow(state: LibraryUiState, callbacks: LibraryCallback
             && state.filterMode != LibraryFilterEngine.FILTER_RECENT
         ) {
             item {
-                TacticalActionChip(
-                    label = state.sortLabel.uppercase(),
-                    icon = { Icon(Icons.AutoMirrored.Filled.Sort, null, Modifier.size(16.dp)) },
+                PillActionChip(
+                    label = state.sortLabel,
+                    icon = {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Sort,
+                            null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    },
                     onClick = callbacks::onOpenSort
                 )
             }
         }
         item {
-            TacticalActionChip(
+            PillActionChip(
                 label = stringResource(
                     if (state.gridMode) R.string.list_view else R.string.grid_view
-                ).uppercase(),
+                ),
                 icon = {
                     Icon(
                         imageVector = if (state.gridMode) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(15.dp)
                     )
                 },
                 onClick = callbacks::onToggleLayout
@@ -664,18 +740,18 @@ private fun FolderChipsRow(
     onFolderSelected: (String) -> Unit
 ) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 2.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            TacticalChip(
+            PillChip(
                 label = stringResource(R.string.all_folders),
                 selected = selectedFolder.isEmpty(),
                 onClick = { onFolderSelected("") }
             )
         }
         items(folders) { folder ->
-            TacticalChip(
+            PillChip(
                 label = folder,
                 selected = folder == selectedFolder,
                 onClick = { onFolderSelected(folder) }
@@ -691,26 +767,26 @@ private fun PlaylistsSection(state: LibraryUiState, callbacks: LibraryCallbacks)
 
     Column {
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(state.playlists, key = { it.id }) { pl ->
-                TacticalChip(
+                PillChip(
                     label = stringResource(R.string.playlist_item_count, pl.name, pl.videoUris.size),
                     selected = pl.id == state.selectedPlaylistId,
                     onClick = { callbacks.onPlaylistSelected(pl.id) }
                 )
             }
             item {
-                TacticalActionChip(
-                    label = stringResource(R.string.new_playlist).uppercase(),
+                PillActionChip(
+                    label = stringResource(R.string.new_playlist),
                     accent = true,
                     icon = {
                         Icon(
                             Icons.Default.Add,
                             contentDescription = null,
                             tint = colors.accentText,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                     },
                     onClick = callbacks::onCreatePlaylist
@@ -721,10 +797,10 @@ private fun PlaylistsSection(state: LibraryUiState, callbacks: LibraryCallbacks)
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(8.dp),
+                    .padding(horizontal = 18.dp, vertical = 6.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = colors.bannerBackground,
-                border = BorderStroke(1.dp, colors.outline)
+                border = BorderStroke(0.5.dp, colors.outline)
             ) {
                 Row(
                     modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
@@ -750,7 +826,7 @@ private fun PlaylistsSection(state: LibraryUiState, callbacks: LibraryCallbacks)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = stringResource(R.string.play_playlist).uppercase(),
+                            text = stringResource(R.string.play_playlist),
                             color = if (state.selectedPlaylistHasItems) colors.accentText else colors.outline,
                             style = MaterialTheme.typography.labelLarge
                         )
@@ -789,10 +865,10 @@ private fun BannerRow(text: String, actionLabel: String, onAction: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(8.dp),
+            .padding(horizontal = 18.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(14.dp),
         color = colors.bannerBackground,
-        border = BorderStroke(1.dp, colors.outline)
+        border = BorderStroke(0.5.dp, colors.outline)
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
@@ -816,26 +892,25 @@ private fun BannerRow(text: String, actionLabel: String, onAction: () -> Unit) {
 }
 
 @Composable
-private fun TacticalChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun PillChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = VideosThemeDefaults.colors
     Surface(
         modifier = Modifier
-            .height(38.dp)
+            .height(34.dp)
+            .clip(CircleShape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(8.dp),
-        color = if (selected) colors.accent else MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (selected) colors.accent else colors.outline)
+        shape = CircleShape,
+        color = if (selected) colors.accent else colors.bannerBackground,
+        border = if (selected) null else BorderStroke(0.5.dp, colors.outline)
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = 15.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = label,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                letterSpacing = 0.6.sp,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = if (selected) colors.onAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
@@ -844,7 +919,7 @@ private fun TacticalChip(label: String, selected: Boolean, onClick: () -> Unit) 
 }
 
 @Composable
-private fun TacticalActionChip(
+private fun PillActionChip(
     label: String,
     accent: Boolean = false,
     icon: @Composable () -> Unit,
@@ -853,11 +928,12 @@ private fun TacticalActionChip(
     val colors = VideosThemeDefaults.colors
     Surface(
         modifier = Modifier
-            .height(38.dp)
+            .height(34.dp)
+            .clip(CircleShape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (accent) colors.accentText else colors.outline)
+        shape = CircleShape,
+        color = colors.bannerBackground,
+        border = BorderStroke(0.5.dp, if (accent) colors.accentText.copy(alpha = 0.5f) else colors.outline)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp),
@@ -867,10 +943,7 @@ private fun TacticalActionChip(
             icon()
             Text(
                 text = label,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp,
+                style = MaterialTheme.typography.labelLarge,
                 color = if (accent) colors.accentText else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
@@ -889,28 +962,32 @@ private fun VideoGridCard(
     callbacks: LibraryCallbacks
 ) {
     val colors = VideosThemeDefaults.colors
+    val haptics = LocalHapticFeedback.current
     var menuExpanded by remember { mutableStateOf(false) }
 
-    Surface(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(
                 onClick = { callbacks.onVideoClick(row.item) },
-                onLongClick = { callbacks.onVideoLongClick(row.item) }
-            ),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            width = if (row.isSelected) 2.dp else 1.dp,
-            color = if (row.isSelected) colors.accent else colors.outline
-        )
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    callbacks.onVideoLongClick(row.item)
+                }
+            )
     ) {
-        Column {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = colors.placeholder,
+            border = BorderStroke(
+                width = if (row.isSelected) 2.dp else 0.5.dp,
+                color = if (row.isSelected) colors.accent else colors.outline
+            )
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .background(colors.placeholder)
             ) {
                 VideoThumbnail(
                     item = row.item,
@@ -918,93 +995,108 @@ private fun VideoGridCard(
                     modifier = Modifier.fillMaxSize()
                 )
                 if (selectionMode && row.isSelected) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0x44000000))
+                    )
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = colors.accent,
+                        tint = StudioOffWhite,
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(8.dp)
-                            .size(24.dp)
+                            .size(22.dp)
                     )
+                }
+                if (row.isFavorite && !selectionMode) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0x990A0A0C),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(7.dp)
+                            .size(24.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Favorite,
+                                contentDescription = null,
+                                tint = StudioOffWhite,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
+                    }
                 }
                 DurationBadge(
                     text = row.formattedDuration,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(8.dp)
+                        .padding(7.dp)
                 )
                 if (row.effectiveDurationMs > 0L && row.savedPositionMs > 0L) {
-                    val progress = (row.savedPositionMs.toFloat() / row.effectiveDurationMs).coerceIn(0.02f, 1f)
-                    LinearProgressIndicator(
-                        progress = { progress },
+                    val progress = (row.savedPositionMs.toFloat() / row.effectiveDurationMs).coerceIn(0.03f, 1f)
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(3.dp)
-                            .align(Alignment.BottomCenter),
-                        color = colors.accent,
-                        trackColor = Color(0x4DFFFFFF)
-                    )
+                            .height(2.5.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(Color(0x4DFFFFFF))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progress)
+                                .height(2.5.dp)
+                                .background(StudioOffWhite)
+                        )
+                    }
                 }
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 10.dp, end = 0.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = row.item.title ?: "",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = row.metadataLine.uppercase(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (!selectionMode) {
+        }
+        Spacer(modifier = Modifier.height(7.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = row.item.title ?: "",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = row.metadataLine,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!selectionMode) {
+                Box {
                     IconButton(
-                        onClick = { callbacks.onFavoriteClick(row.item) },
-                        modifier = Modifier.size(38.dp)
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.size(28.dp)
                     ) {
                         Icon(
-                            imageVector = if (row.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = stringResource(
-                                if (row.isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites
-                            ),
-                            tint = if (row.isFavorite) colors.accentText else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(R.string.video_options),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(17.dp)
                         )
                     }
-                    Box {
-                        IconButton(
-                            onClick = { menuExpanded = true },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = stringResource(R.string.video_options),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                        VideoContextDropdown(
-                            expanded = menuExpanded,
-                            row = row,
-                            inHiddenZone = inHiddenZone,
-                            inPlaylist = inPlaylist,
-                            callbacks = callbacks,
-                            onDismiss = { menuExpanded = false }
-                        )
-                    }
+                    VideoContextDropdown(
+                        expanded = menuExpanded,
+                        row = row,
+                        inHiddenZone = inHiddenZone,
+                        inPlaylist = inPlaylist,
+                        callbacks = callbacks,
+                        onDismiss = { menuExpanded = false }
+                    )
                 }
             }
         }
@@ -1022,31 +1114,36 @@ private fun VideoListCard(
     callbacks: LibraryCallbacks
 ) {
     val colors = VideosThemeDefaults.colors
+    val haptics = LocalHapticFeedback.current
     var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
             .combinedClickable(
                 onClick = { callbacks.onVideoClick(row.item) },
-                onLongClick = { callbacks.onVideoLongClick(row.item) }
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    callbacks.onVideoLongClick(row.item)
+                }
             ),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(14.dp),
+        color = if (row.isSelected) colors.accentSoft else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
-            width = if (row.isSelected) 2.dp else 1.dp,
+            width = if (row.isSelected) 1.5.dp else 0.5.dp,
             color = if (row.isSelected) colors.accent else colors.outline
         )
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .width(136.dp)
-                    .height(78.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .width(132.dp)
+                    .height(74.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(colors.placeholder)
             ) {
                 VideoThumbnail(
@@ -1058,11 +1155,11 @@ private fun VideoListCard(
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = colors.accent,
+                        tint = StudioOffWhite,
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(6.dp)
-                            .size(22.dp)
+                            .size(20.dp)
                     )
                 }
                 DurationBadge(
@@ -1072,16 +1169,21 @@ private fun VideoListCard(
                         .padding(6.dp)
                 )
                 if (row.effectiveDurationMs > 0L && row.savedPositionMs > 0L) {
-                    val progress = (row.savedPositionMs.toFloat() / row.effectiveDurationMs).coerceIn(0.02f, 1f)
-                    LinearProgressIndicator(
-                        progress = { progress },
+                    val progress = (row.savedPositionMs.toFloat() / row.effectiveDurationMs).coerceIn(0.03f, 1f)
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(3.dp)
-                            .align(Alignment.BottomCenter),
-                        color = colors.accent,
-                        trackColor = Color(0x4DFFFFFF)
-                    )
+                            .height(2.5.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(Color(0x4DFFFFFF))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progress)
+                                .height(2.5.dp)
+                                .background(StudioOffWhite)
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -1093,9 +1195,9 @@ private fun VideoListCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = row.metadataLine.uppercase(),
+                    text = row.metadataLine,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1103,19 +1205,30 @@ private fun VideoListCard(
                 )
             }
             if (!selectionMode) {
-                IconButton(onClick = { callbacks.onFavoriteClick(row.item) }) {
+                IconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        callbacks.onFavoriteClick(row.item)
+                    },
+                    modifier = Modifier.size(36.dp)
+                ) {
                     Icon(
                         imageVector = if (row.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = null,
-                        tint = if (row.isFavorite) colors.accentText else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (row.isFavorite) colors.accentText else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 Box {
-                    IconButton(onClick = { menuExpanded = true }) {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = stringResource(R.string.video_options),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                     VideoContextDropdown(
@@ -1215,19 +1328,18 @@ private fun VideoContextDropdown(
 
 @Composable
 private fun DurationBadge(text: String, modifier: Modifier = Modifier) {
-    val colors = VideosThemeDefaults.colors
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(Color(0xDD111112))
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xB80A0A0C))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
         Text(
             text = text,
             fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-            color = colors.accent
+            fontWeight = FontWeight.Medium,
+            fontSize = 10.5.sp,
+            color = StudioOffWhite
         )
     }
 }
@@ -1238,13 +1350,12 @@ private fun VideoThumbnail(
     thumbnailLoader: ThumbnailLoader,
     modifier: Modifier = Modifier
 ) {
-    val placeholderColor = VideosThemeDefaults.colors.placeholder
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Icon(
             imageVector = Icons.Default.VideoLibrary,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-            modifier = Modifier.size(28.dp)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
+            modifier = Modifier.size(26.dp)
         )
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -1270,9 +1381,112 @@ private fun VideoThumbnail(
             update = { container ->
                 @Suppress("UNCHECKED_CAST")
                 val (img, ph) = container.tag as Pair<ImageView, ImageView>
-                thumbnailLoader.load(item.uri, img, ph)
+                val uri = item.uri
+                if (uri != null) {
+                    thumbnailLoader.load(uri, img, ph)
+                }
             }
         )
+    }
+}
+
+@Composable
+private fun LoadingSkeletonGrid(gridMode: Boolean, spanCount: Int) {
+    val colors = VideosThemeDefaults.colors
+    val transition = rememberInfiniteTransition(label = "skeleton_shimmer")
+    val shimmerX by transition.animateFloat(
+        initialValue = -300f,
+        targetValue = 900f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmer_x"
+    )
+    val shimmerBrush = Brush.linearGradient(
+        colors = listOf(
+            colors.bannerBackground,
+            colors.outline.copy(alpha = 0.55f),
+            colors.bannerBackground
+        ),
+        start = Offset(shimmerX - 240f, 0f),
+        end = Offset(shimmerX + 240f, 240f)
+    )
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(spanCount),
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(if (gridMode) 20.dp else 10.dp),
+        userScrollEnabled = false
+    ) {
+        items(if (gridMode) 6 else 5) {
+            if (gridMode) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(shimmerBrush)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.75f)
+                            .height(12.dp)
+                            .clip(CircleShape)
+                            .background(shimmerBrush)
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.45f)
+                            .height(10.dp)
+                            .clip(CircleShape)
+                            .background(shimmerBrush)
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.bannerBackground.copy(alpha = 0.5f))
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(132.dp)
+                            .height(74.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(shimmerBrush)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.8f)
+                                .height(13.dp)
+                                .clip(CircleShape)
+                                .background(shimmerBrush)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.45f)
+                                .height(10.dp)
+                                .clip(CircleShape)
+                                .background(shimmerBrush)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1286,26 +1500,23 @@ private fun EmptyOrStatusState(reason: LibraryEmptyReason, onAction: () -> Unit)
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (reason == LibraryEmptyReason.LOADING) {
-            CircularProgressIndicator(color = colors.accentText, modifier = Modifier.size(40.dp))
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = stringResource(R.string.loading_videos),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            return
-        }
-
         val icon = if (reason == LibraryEmptyReason.EMPTY_HIDDEN) Icons.Default.Lock else Icons.Default.VideoLibrary
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = colors.accentText,
-            modifier = Modifier.size(52.dp)
-        )
-        Spacer(modifier = Modifier.height(14.dp))
+        Surface(
+            shape = CircleShape,
+            color = colors.bannerBackground,
+            border = BorderStroke(0.5.dp, colors.outline),
+            modifier = Modifier.size(72.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(18.dp))
         val (msgRes, btnRes) = when (reason) {
             LibraryEmptyReason.PERMISSION_REQUIRED -> R.string.permission_required to R.string.grant_video_access
             LibraryEmptyReason.PERMISSION_DENIED -> R.string.permission_permanently_denied to R.string.open_settings
@@ -1328,17 +1539,18 @@ private fun EmptyOrStatusState(reason: LibraryEmptyReason, onAction: () -> Unit)
             textAlign = TextAlign.Center
         )
         if (btnRes != 0) {
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
             Button(
                 onClick = onAction,
-                shape = RoundedCornerShape(8.dp),
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.accent,
                     contentColor = colors.onAccent
                 )
             ) {
                 Text(
-                    text = stringResource(btnRes).uppercase(),
+                    text = stringResource(btnRes),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
