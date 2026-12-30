@@ -154,7 +154,7 @@ fun LibraryScreen(
                         hero = hero,
                         thumbnailLoader = thumbnailLoader,
                         onResume = { callbacks.onResumeHero(hero.item) },
-                        onDismiss = callbacks.onDismissHero
+                        onDismiss = callbacks::onDismissHero
                     )
                 }
             }
