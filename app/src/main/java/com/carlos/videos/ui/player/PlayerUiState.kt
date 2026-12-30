@@ -33,7 +33,11 @@ data class PlayerUiState(
     val gesturePillText: String = "",
     val isScrubbing: Boolean = false,
     val scrubPreviewTimeMs: Long = 0L,
-    val scrubPreviewBitmap: Bitmap? = null
+    val scrubPreviewBitmap: Bitmap? = null,
+    val engineLabel: String = "",
+    val abStartMs: Long = -1L,
+    val abEndMs: Long = -1L,
+    val bookmarkPositionsMs: List<Long> = emptyList()
 )
 
 interface PlayerCallbacks {

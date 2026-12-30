@@ -828,7 +828,23 @@ class VideoActivity : AppCompatActivity() {
             loopVideo -> getString(R.string.loop_video_active)
             else -> ""
         }
-        uiState = uiState.copy(sleepBadgeText = sleepText, loopBadgeText = loopText, loopVideo = loopVideo)
+        val engineBadge = when {
+            activeEngine?.isVlc == true -> "VLC"
+            activeEngine != null -> "NATIVE"
+            else -> ""
+        }
+        val bookmarks = videoUri?.toString()?.let { key ->
+            bookmarkAndStreamStore.getBookmarks(key).map { it.positionMs }
+        } ?: emptyList()
+        uiState = uiState.copy(
+            sleepBadgeText = sleepText,
+            loopBadgeText = loopText,
+            loopVideo = loopVideo,
+            engineLabel = engineBadge,
+            abStartMs = abLoopStartMs,
+            abEndMs = abLoopEndMs,
+            bookmarkPositionsMs = bookmarks
+        )
     }
 
     private fun enterBackgroundAudioMode() {

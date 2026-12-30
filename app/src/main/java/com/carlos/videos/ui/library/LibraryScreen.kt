@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,6 +81,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,6 +124,13 @@ fun LibraryScreen(
     val spanCount = remember(state.gridMode, configuration.screenWidthDp) {
         if (!state.gridMode) 1 else maxOf(2, configuration.screenWidthDp / 180)
     }
+    val gridState = rememberLazyGridState()
+    val isScrolled by remember {
+        derivedStateOf {
+            gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 12
+        }
+    }
+    val colors = VideosThemeDefaults.colors
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -235,6 +244,14 @@ fun LibraryScreen(
                 )
             }
 
+            // Subtle hairline divider appears when scrolled
+            AnimatedVisibility(visible = isScrolled && state.emptyReason == LibraryEmptyReason.NONE) {
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = colors.outline
+                )
+            }
+
             // Body: Grid/List or Skeleton/Empty State
             Box(
                 modifier = Modifier
@@ -247,6 +264,7 @@ fun LibraryScreen(
                         spanCount = spanCount
                     )
                     LibraryEmptyReason.NONE -> LazyVerticalGrid(
+                        state = gridState,
                         columns = GridCells.Fixed(spanCount),
                         modifier = Modifier
                             .fillMaxSize()
@@ -271,7 +289,8 @@ fun LibraryScreen(
                                     inPlaylist = state.filterMode == LibraryFilterEngine.FILTER_PLAYLISTS,
                                     selectionMode = state.selectionMode,
                                     thumbnailLoader = thumbnailLoader,
-                                    callbacks = callbacks
+                                    callbacks = callbacks,
+                                    modifier = Modifier.animateItem()
                                 )
                             } else {
                                 VideoListCard(
@@ -280,7 +299,8 @@ fun LibraryScreen(
                                     inPlaylist = state.filterMode == LibraryFilterEngine.FILTER_PLAYLISTS,
                                     selectionMode = state.selectionMode,
                                     thumbnailLoader = thumbnailLoader,
-                                    callbacks = callbacks
+                                    callbacks = callbacks,
+                                    modifier = Modifier.animateItem()
                                 )
                             }
                         }
@@ -959,14 +979,15 @@ private fun VideoGridCard(
     inPlaylist: Boolean,
     selectionMode: Boolean,
     thumbnailLoader: ThumbnailLoader,
-    callbacks: LibraryCallbacks
+    callbacks: LibraryCallbacks,
+    modifier: Modifier = Modifier
 ) {
     val colors = VideosThemeDefaults.colors
     val haptics = LocalHapticFeedback.current
     var menuExpanded by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
                 onClick = { callbacks.onVideoClick(row.item) },
@@ -1111,14 +1132,15 @@ private fun VideoListCard(
     inPlaylist: Boolean,
     selectionMode: Boolean,
     thumbnailLoader: ThumbnailLoader,
-    callbacks: LibraryCallbacks
+    callbacks: LibraryCallbacks,
+    modifier: Modifier = Modifier
 ) {
     val colors = VideosThemeDefaults.colors
     val haptics = LocalHapticFeedback.current
     var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .combinedClickable(
