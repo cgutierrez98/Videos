@@ -947,7 +947,7 @@ class VideoActivity : AppCompatActivity() {
     }
 
     private fun updateEqualizerUiFlag() {
-        uiState = uiState.copy(isEqOrBoostActive = equalizerController.isEnabled || volumeBoostController.isBoostActive)
+        uiState = uiState.copy(isEqOrBoostActive = equalizerController.isEnabled || volumeBoostController.isBoostActive())
     }
 
     private fun showCastDialog() {
