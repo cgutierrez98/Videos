@@ -52,6 +52,10 @@ java {
     }
 }
 
+base {
+    archivesName.set("Videos")
+}
+
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
