@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF111112</color>
+    <color name="white">#FFF4F4ED</color>
+    <color name="library_background">#FFF4F4ED</color>
+    <color name="library_surface">#FFFFFFFF</color>
+    <color name="library_text_primary">#FF111112</color>
+    <color name="library_text_secondary">#FF535450</color>
+    <color name="library_accent">#FFD2FF00</color>
+    <color name="library_accent_text">#FF4E5E00</color>
+    <color name="library_on_accent">#FF111112</color>
+    <color name="library_accent_soft">#FFEAF7B0</color>
+    <color name="library_outline">#FFD5D8CE</color>
+    <color name="thumbnail_placeholder">#FFE5E8DF</color>
+    <color name="library_banner_bg">#FFECEFE4</color>
+    <color name="video_progress_track">#4DFFFFFF</color>
+    <color name="video_progress_fill">#FFD2FF00</color>
+    <color name="library_ripple">#33D2FF00</color>
+    <color name="danger_color">#FFD32F2F</color>
+</resources>

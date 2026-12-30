@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soft drop shadow under the video frame -->
+    <path
+        android:fillColor="#3D000000"
+        android:pathData="M 40,36 H 68 A 10,10 0 0 1 78,46 V 68 A 10,10 0 0 1 68,78 H 40 A 10,10 0 0 1 30,68 V 46 A 10,10 0 0 1 40,36 Z" />
+
+    <!-- Main Video Frame Container -->
+    <path android:pathData="M 40,33 H 68 A 10,10 0 0 1 78,43 V 65 A 10,10 0 0 1 68,75 H 40 A 10,10 0 0 1 30,65 V 43 A 10,10 0 0 1 40,33 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="30"
+                android:startY="33"
+                android:endX="78"
+                android:endY="75"
+                android:type="linear">
+                <item android:color="#FF355E" android:offset="0.0" />
+                <item android:color="#9D4EDD" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Top glossy highlight -->
+    <path
+        android:fillColor="#25FFFFFF"
+        android:pathData="M 40,33 H 68 A 10,10 0 0 1 78,43 V 49 H 30 V 43 A 10,10 0 0 1 40,33 Z" />
+
+    <!-- Film Strip Side Perforations - Left -->
+    <path
+        android:fillColor="#40FFFFFF"
+        android:pathData="M 33,38 H 35 A 1,1 0 0 1 36,39 V 42 A 1,1 0 0 1 35,43 H 33 A 1,1 0 0 1 32,42 V 39 A 1,1 0 0 1 33,38 Z M 33,51 H 35 A 1,1 0 0 1 36,52 V 55 A 1,1 0 0 1 35,56 H 33 A 1,1 0 0 1 32,55 V 52 A 1,1 0 0 1 33,51 Z M 33,64 H 35 A 1,1 0 0 1 36,65 V 68 A 1,1 0 0 1 35,69 H 33 A 1,1 0 0 1 32,68 V 65 A 1,1 0 0 1 33,64 Z" />
+
+    <!-- Film Strip Side Perforations - Right -->
+    <path
+        android:fillColor="#40FFFFFF"
+        android:pathData="M 73,38 H 75 A 1,1 0 0 1 76,39 V 42 A 1,1 0 0 1 75,43 H 73 A 1,1 0 0 1 72,42 V 39 A 1,1 0 0 1 73,38 Z M 73,51 H 75 A 1,1 0 0 1 76,52 V 55 A 1,1 0 0 1 75,56 H 73 A 1,1 0 0 1 72,55 V 52 A 1,1 0 0 1 73,51 Z M 73,64 H 75 A 1,1 0 0 1 76,65 V 68 A 1,1 0 0 1 75,69 H 73 A 1,1 0 0 1 72,68 V 65 A 1,1 0 0 1 73,64 Z" />
+
+    <!-- Play Button Drop Shadow -->
+    <path
+        android:fillColor="#35000000"
+        android:pathData="M 50,46 L 64.5,54.3 C 65.8,55.0 65.8,56.0 64.5,56.7 L 50,65.0 C 48.7,65.7 47.5,65.0 47.5,63.5 L 47.5,47.5 C 47.5,46.0 48.7,45.3 50,46 Z" />
+
+    <!-- Play Button White Triangle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 50,44.5 L 64.5,52.8 C 65.8,53.5 65.8,54.5 64.5,55.2 L 50,63.5 C 48.7,64.2 47.5,63.5 47.5,62 L 47.5,46 C 47.5,44.5 48.7,43.8 50,44.5 Z" />
+
+</vector>

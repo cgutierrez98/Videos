@@ -1,0 +1,32 @@
+# Gradle & Kotlin caches
+.gradle/
+.kotlin/
+/build
+/app/build
+/captures
+
+# Local configuration & secrets
+local.properties
+*.jks
+*.keystore
+*.hprof
+
+# Android Studio / IntelliJ local files
+*.iml
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager.xml
+/.idea/other.xml
+
+# Native builds
+.externalNativeBuild
+.cxx
+
+# OS files
+.DS_Store
+Thumbs.db

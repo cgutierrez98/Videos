@@ -1,0 +1,309 @@
+<resources>
+    <string name="app_name">Videos</string>
+    <string name="editorial_kicker">BIBLIOTECA LOCAL</string>
+    <string name="video_library_title">Videos</string>
+    <string name="library_subtitle">Todos los videos de tu dispositivo</string>
+    <string name="permission_required">Otorga permiso de acceso para reproducir y gestionar los videos de tu dispositivo.</string>
+    <string name="permission_permanently_denied">El acceso a los videos está desactivado. Puedes concederlo desde los ajustes del sistema.</string>
+    <string name="grant_video_access">Conceder permiso</string>
+    <string name="open_settings">Abrir Ajustes</string>
+    <string name="limited_access_message">Mostrando solo los videos seleccionados.</string>
+    <string name="manage_access">Cambiar permisos</string>
+
+    <string name="empty_video_library">No se encontraron videos en este dispositivo.</string>
+    <string name="empty_favorites">No has añadido ningún video a favoritos. Pulsa en el icono de corazón de un video para guardarlo aquí.</string>
+    <string name="empty_folder_videos">Esta carpeta no contiene videos.</string>
+    <string name="no_matching_videos">No se encontraron resultados para tu búsqueda.</string>
+    <string name="loading_videos">Cargando biblioteca…</string>
+    <string name="video_library_error">Error al cargar los videos. Inténtalo de nuevo.</string>
+    <string name="retry">Reintentar</string>
+    <string name="clear_search_action">Borrar búsqueda</string>
+    <string name="show_all_videos">Mostrar todos los videos</string>
+
+    <string name="video_metadata">%1$s · %2$s</string>
+    <string name="video_metadata_with_resolution">%1$s · %2$s · %3$s</string>
+    <string name="library_options">Opciones de la biblioteca</string>
+    <string name="search_videos">Buscar videos</string>
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="filter_all">Todos</string>
+    <string name="filter_favorites">Favoritos</string>
+    <string name="all_folders">Todas las carpetas</string>
+    <string name="add_to_favorites">Añadir a favoritos</string>
+    <string name="remove_from_favorites">Quitar de favoritos</string>
+    <string name="list_view">Lista</string>
+    <string name="grid_view">Cuadrícula</string>
+
+    <string name="sort_title">Ordenar por</string>
+    <string name="sort_name">Nombre</string>
+    <string name="sort_newest">Fecha de modificación</string>
+    <string name="sort_duration">Duración</string>
+    <string name="sort_size">Tamaño</string>
+    <string name="sort_order_asc">Ascendente</string>
+    <string name="sort_order_desc">Descendente</string>
+    <string name="sort_label_format">%1$s %2$s</string>
+    <string name="refresh_library">Actualizar biblioteca</string>
+
+    <plurals name="video_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <string name="video_count_filtered">%1$d de %2$d videos</string>
+
+    <string name="video_options">Opciones del video</string>
+    <string name="play_video">Reproducir</string>
+    <string name="share_video">Compartir</string>
+    <string name="video_details_title">Información del video</string>
+    <string name="delete_video">Eliminar</string>
+    <string name="video_deleted">Video eliminado</string>
+    <string name="video_delete_failed">Error al eliminar el video.</string>
+    <string name="detail_name">Nombre: %1$s</string>
+    <string name="detail_folder">Carpeta: %1$s</string>
+    <string name="detail_resolution">Resolución: %1$s</string>
+    <string name="detail_duration">Duración: %1$s</string>
+    <string name="detail_size">Tamaño: %1$s</string>
+    <string name="detail_date">Fecha: %1$s</string>
+    <string name="detail_format">Formato: %1$s</string>
+    <string name="detail_path">Ruta: %1$s</string>
+    <string name="unknown_value">No disponible</string>
+    <string name="close">Cerrar</string>
+
+    <string name="back">Volver</string>
+    <string name="video">video</string>
+    <string name="play_pause">Reproducir / Pausar</string>
+    <string name="rewind_10">Retroceder 10 segundos</string>
+    <string name="forward_10">Avanzar 10 segundos</string>
+    <string name="previous_video">Video anterior</string>
+    <string name="next_video">Siguiente video</string>
+    <string name="lock_controls">Bloquear pantalla</string>
+    <string name="unlock_controls">Desbloquear pantalla</string>
+    <string name="controls_locked">Pantalla bloqueada</string>
+    <string name="playback_speed">Velocidad de reproducción</string>
+    <string name="speed_format">%1$sx</string>
+    <string name="aspect_ratio">Relación de aspecto</string>
+    <string name="scale_fit">Ajustar a la pantalla</string>
+    <string name="scale_fill">Rellenar pantalla</string>
+    <string name="scale_stretch">Estirar</string>
+    <string name="tracks_title">Audio y subtítulos</string>
+    <string name="audio_tracks">Pistas de audio</string>
+    <string name="subtitle_tracks">Subtítulos</string>
+    <string name="subtitles_off">Desactivados</string>
+    <string name="no_tracks_available">No hay pistas de audio ni subtítulos adicionales.</string>
+    <string name="switch_to_vlc_tracks">Para seleccionar pistas adicionales de audio o subtítulos, usa el reproductor VLC.</string>
+    <string name="switch_to_vlc_action">Usar reproductor VLC</string>
+    <string name="rotate_screen">Rotar pantalla</string>
+    <string name="enter_pip">Modo Imagen en Imagen (PiP)</string>
+    <string name="brightness_format">Brillo: %1$d%%</string>
+    <string name="volume_format">Volumen: %1$d%%</string>
+    <string name="seek_forward_label">+10 s</string>
+    <string name="seek_backward_label">-10 s</string>
+    <string name="video_playback_error">Error de reproducción. El formato del video no es compatible o el archivo está dañado.</string>
+
+    <string name="filter_playlists">Listas</string>
+    <string name="new_playlist">Nueva lista</string>
+    <string name="create_playlist">Crear lista de reproducción</string>
+    <string name="playlist_name_hint">Nombre de la lista</string>
+    <string name="rename_playlist">Renombrar lista</string>
+    <string name="delete_playlist">Eliminar lista</string>
+    <string name="delete_playlist_confirm">¿Deseas eliminar la lista «%1$s»? Los archivos de video conservarán su ubicación original.</string>
+    <string name="empty_playlists">No has creado listas de reproducción. Crea una para organizar tus videos.</string>
+    <string name="empty_playlist_items">Esta lista no contiene videos. Puedes añadirlos desde el menú de opciones de cualquier video.</string>
+    <string name="playlist_created">Lista creada correctamente</string>
+    <string name="playlist_renamed">Nombre de la lista actualizado</string>
+    <string name="playlist_deleted">Lista eliminada</string>
+    <string name="add_to_playlist">Añadir a lista de reproducción…</string>
+    <string name="remove_from_playlist">Quitar de la lista</string>
+    <string name="move_up_in_playlist">Mover hacia arriba</string>
+    <string name="move_down_in_playlist">Mover hacia abajo</string>
+    <string name="added_to_playlist">Video añadido a «%1$s»</string>
+    <string name="removed_from_playlist">Video eliminado de «%1$s»</string>
+    <string name="play_playlist">Reproducir lista</string>
+    <string name="playlist_item_count">%1$s (%2$d)</string>
+    <string name="playlist_options">Opciones de la lista</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Eliminar</string>
+    <string name="next_up_format">A continuación: %1$s</string>
+
+    <string name="equalizer_title">Ecualizador de audio</string>
+    <string name="equalizer_enable">Activar ecualizador</string>
+    <string name="equalizer_reset">Restablecer</string>
+    <string name="eq_preset_flat">Plano</string>
+    <string name="eq_preset_cinema">Cine</string>
+    <string name="eq_preset_voice">Voz</string>
+    <string name="eq_preset_bass">Graves</string>
+    <string name="eq_preset_music">Música</string>
+    <string name="eq_preset_night">Nocturno</string>
+    <string name="eq_preset_custom">Personalizado</string>
+    <string name="eq_db_format">%1$+d dB</string>
+    <string name="eq_db_zero">0 dB</string>
+
+    <string name="cast_button_desc">Transmitir a dispositivo</string>
+    <string name="cast_dialog_title">Transmitir a dispositivo</string>
+    <string name="cast_searching">Buscando dispositivos en la red Wi-Fi…</string>
+    <string name="cast_no_devices">No se encontraron dispositivos de transmisión en esta red Wi-Fi.</string>
+    <string name="cast_connected_to">Transmitiendo en %1$s</string>
+    <string name="cast_disconnect">Desconectar</string>
+    <string name="cast_disconnected">Transmisión finalizada</string>
+    <string name="cast_failed">Error al conectar con el dispositivo de transmisión.</string>
+
+    <string name="sleep_timer">Temporizador de apagado</string>
+    <string name="sleep_timer_off">Desactivado</string>
+    <string name="sleep_timer_15">15 minutos</string>
+    <string name="sleep_timer_30">30 minutos</string>
+    <string name="sleep_timer_45">45 minutos</string>
+    <string name="sleep_timer_60">60 minutos</string>
+    <string name="sleep_timer_end_video">Al finalizar el video actual</string>
+    <string name="sleep_timer_active_min">Temporizador: %1$d min</string>
+    <string name="sleep_timer_active_end">Temporizador: Al finalizar</string>
+    <string name="sleep_timer_finished">Temporizador finalizado</string>
+    <string name="sleep_timer_cancelled">Temporizador cancelado</string>
+
+    <string name="background_audio">Audio en segundo plano</string>
+    <string name="background_audio_active">Reproduciendo solo audio</string>
+    <string name="return_to_video">Volver al video</string>
+    <string name="bg_audio_channel_name">Reproducción en segundo plano</string>
+    <string name="bg_audio_stop">Detener</string>
+
+    <string name="load_external_subtitles">Cargar subtítulos externos…</string>
+    <string name="subtitles_loaded">Subtítulos cargados: %1$s</string>
+    <string name="subtitles_load_failed">Error al cargar el archivo de subtítulos.</string>
+
+    <string name="sync_delay_title">Sincronización de audio y subtítulos</string>
+    <string name="audio_delay_label">Desfase de audio</string>
+    <string name="subtitle_delay_label">Desfase de subtítulos</string>
+    <string name="delay_ms_format">%1$+d ms</string>
+    <string name="delay_zero">0 ms</string>
+    <string name="switch_to_vlc_sync">Para ajustar la sincronización, cambia al reproductor VLC.</string>
+
+    <string name="capture_frame">Guardar fotograma</string>
+    <string name="screenshot_saved">Fotograma guardado en la galería</string>
+    <string name="screenshot_failed">Error al capturar el fotograma.</string>
+
+    <string name="loop_video">Repetir video</string>
+    <string name="loop_video_active">Repetición activada</string>
+    <string name="ab_loop_title">Bucle entre puntos A-B</string>
+    <string name="ab_set_a">Establecer punto A (%1$s)</string>
+    <string name="ab_set_b">Establecer punto B (%1$s)</string>
+    <string name="ab_clear">Desactivar bucle A-B</string>
+    <string name="ab_badge_format">Bucle A-B: %1$s – %2$s</string>
+    <string name="ab_point_a_set">Punto A establecido en %1$s</string>
+    <string name="ab_invalid_range">El punto B debe ser posterior al punto A.</string>
+
+    <string name="more_player_options">Más opciones</string>
+    <string name="seek_forward_dynamic">+%1$d s</string>
+    <string name="seek_backward_dynamic">-%1$d s</string>
+
+    <string name="filter_recent">Recientes</string>
+    <string name="empty_recent">No hay videos reproducidos recientemente.</string>
+
+    <string name="selection_count">%1$d seleccionados</string>
+    <string name="select_all">Seleccionar todos</string>
+    <string name="exit_selection">Cancelar selección</string>
+    <string name="batch_hide">Ocultar</string>
+    <string name="batch_unhide">Mostrar</string>
+    <string name="batch_hidden_done">Videos ocultados correctamente</string>
+    <string name="batch_unhidden_done">Videos restablecidos a la biblioteca</string>
+    <string name="batch_favorite_done">Favoritos actualizados</string>
+    <string name="batch_added_to_playlist">Se añadieron %1$d videos a «%2$s»</string>
+
+    <string name="hidden_videos_menu">Carpeta privada</string>
+    <string name="hide_video">Mover a carpeta privada</string>
+    <string name="unhide_video">Mostrar en la biblioteca</string>
+    <string name="hide_folder">Ocultar esta carpeta</string>
+    <string name="unhide_folder">Mostrar carpeta en la biblioteca</string>
+    <string name="private_zone_banner">Carpeta privada · %1$d videos</string>
+    <string name="lock_private_zone">Bloquear</string>
+    <string name="empty_hidden">No hay videos ni carpetas en la sección privada.</string>
+    <string name="auth_private_title">Carpeta privada</string>
+    <string name="auth_private_subtitle">Confirma tu identidad para acceder a los videos ocultos</string>
+    <string name="pin_dialog_title">PIN de seguridad</string>
+    <string name="pin_set_title">Crear PIN de 4 dígitos</string>
+    <string name="pin_hint">Ingresa 4 dígitos</string>
+    <string name="pin_invalid">PIN incorrecto</string>
+    <string name="pin_must_be_4_digits">El PIN debe contener exactamente 4 dígitos</string>
+    <string name="pin_saved">PIN guardado correctamente</string>
+    <string name="pin_removed">PIN eliminado</string>
+    <string name="remove_pin">Eliminar PIN</string>
+    <string name="change_pin">Cambiar PIN</string>
+    <string name="use_biometrics">Autenticación biométrica</string>
+
+    <string name="rename_video">Cambiar nombre</string>
+    <string name="rename_video_hint">Nuevo nombre del archivo</string>
+    <string name="video_renamed">Nombre actualizado correctamente</string>
+    <string name="video_rename_failed">Error al cambiar el nombre del video.</string>
+
+    <string name="settings_title">Ajustes</string>
+    <string name="setting_theme_title">Apariencia</string>
+    <string name="theme_system">Predeterminado del sistema</string>
+    <string name="theme_light">Tema claro</string>
+    <string name="theme_dark">Tema oscuro</string>
+    <string name="setting_seek_step_title">Intervalo de avance y retroceso</string>
+    <string name="seek_step_seconds_format">%1$d segundos</string>
+    <string name="setting_swap_gestures">Invertir gestos (Volumen a la izquierda / Brillo a la derecha)</string>
+    <string name="setting_private_pin">PIN de carpeta privada</string>
+    <string name="pin_configured_status">PIN activo</string>
+    <string name="pin_not_configured_status">Sin PIN (protegido por la seguridad del sistema)</string>
+
+    <string name="hero_continue_kicker">CONTINUAR VIENDO</string>
+    <string name="hero_resume_action">REANUDAR</string>
+    <string name="hero_dismiss_desc">Descartar progreso</string>
+    <string name="hero_progress_format">%1$s / %2$s</string>
+
+    <string name="open_network_stream">Abrir URL / Stream</string>
+    <string name="network_stream_hint">https://ejemplo.com/video.m3u8 o rtsp://…</string>
+    <string name="network_stream_invalid">Introduce una URL válida (http, https o rtsp).</string>
+    <string name="recent_streams_label">Recientes</string>
+    <string name="clear_recent_streams">Borrar historial</string>
+    <string name="play_stream_action">Abrir</string>
+
+    <string name="storage_telemetry_menu">Telemetría de almacenamiento</string>
+    <string name="storage_telemetry_title">Telemetría de almacenamiento</string>
+    <string name="telemetry_summary_format">Videos: %1$d · Espacio: %2$s\nDuración total: %3$s\nPesados (&gt;100 MB): %4$d · Posibles duplicados: %5$d</string>
+    <string name="telemetry_folders_header">Desglose por carpetas:</string>
+    <string name="telemetry_folder_line">• %1$s: %2$s (%3$d) — %4$d%%</string>
+    <string name="telemetry_filter_large">Ver pesados</string>
+    <string name="telemetry_filter_duplicates">Ver duplicados</string>
+    <string name="telemetry_banner_large">FILTRO: VIDEOS PESADOS (&gt;100 MB) · %1$d</string>
+    <string name="telemetry_banner_duplicates">FILTRO: POSIBLES DUPLICADOS · %1$d</string>
+    <string name="empty_telemetry_filter">No se encontraron videos para este filtro.</string>
+
+    <string name="backup_section_title">Copia de seguridad</string>
+    <string name="export_backup">Exportar copia (.json)</string>
+    <string name="import_backup">Importar copia (.json)</string>
+    <string name="backup_exported">Copia de seguridad exportada</string>
+    <string name="backup_imported">Copia de seguridad restaurada</string>
+    <string name="backup_error">No se pudo procesar el archivo de copia.</string>
+
+    <string name="setting_auto_pip">Entrar en PiP automáticamente al salir</string>
+
+    <string name="hold_speed_pill">2x ▶▶</string>
+    <string name="zoom_pill_format">ZOOM %1$.1fx</string>
+    <string name="reset_zoom">Restablecer zoom (1x)</string>
+    <string name="volume_boost_label">Amplificador de volumen</string>
+    <string name="volume_boost_format">%1$d%%</string>
+
+    <string name="bookmarks_menu">Marcadores</string>
+    <string name="bookmarks_title">Marcadores del video</string>
+    <string name="add_bookmark_at">+ Añadir marcador en %1$s</string>
+    <string name="bookmark_label_hint">Nota del marcador (opcional)</string>
+    <string name="bookmark_default_name">Marcador</string>
+    <string name="bookmark_entry_format">%1$s · %2$s</string>
+    <string name="bookmark_saved">Marcador guardado en %1$s</string>
+    <string name="clear_bookmarks">Borrar todos</string>
+    <string name="rewind_dynamic_desc">Retroceder %1$d segundos</string>
+    <string name="forward_dynamic_desc">Avanzar %1$d segundos</string>
+    <string name="rewind_short_format">-%1$d</string>
+    <string name="forward_short_format">+%1$d</string>
+
+    <string name="updates_section_title">Actualizaciones</string>
+    <string name="current_version_format">Versión actual: v%1$s</string>
+    <string name="check_updates_button">Buscar actualizaciones</string>
+    <string name="checking_updates">Buscando actualizaciones…</string>
+    <string name="update_available_title">Nueva versión disponible (%1$s)</string>
+    <string name="update_no_notes">Hay una nueva versión lista para descargar en GitHub.</string>
+    <string name="download_update_apk">Descargar APK</string>
+    <string name="view_release_github">Ver en GitHub</string>
+    <string name="up_to_date_message">Tienes la última versión (v%1$s).</string>
+    <string name="update_check_failed">No se pudo comprobar si hay actualizaciones.</string>
+    <string name="update_repo_not_configured">Configura REPO_OWNER en GitHubUpdateChecker.java antes de usar el actualizador.</string>
+</resources>
