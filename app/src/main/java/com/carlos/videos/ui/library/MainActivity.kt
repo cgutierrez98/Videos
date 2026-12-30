@@ -166,6 +166,41 @@ class MainActivity : AppCompatActivity() {
             if (idx < 0) return false to false
             return (idx > 0) to (idx < playlist.videoUris.size - 1)
         }
+        override fun onDismissSettings() {
+            uiState = uiState.copy(settingsSheet = uiState.settingsSheet.copy(visible = false))
+        }
+        override fun onSelectThemeMode(mode: Int) {
+            preferences.setThemeMode(mode)
+            themeModeState = mode
+            LibraryPreferences.applyThemeMode(mode)
+            syncSettingsSheetState(visible = true)
+        }
+        override fun onSelectSeekStep(seconds: Int) {
+            preferences.setSeekStepSeconds(seconds)
+            syncSettingsSheetState(visible = true)
+        }
+        override fun onToggleSwapGestures(enabled: Boolean) {
+            preferences.setSwapBrightnessVolume(enabled)
+            syncSettingsSheetState(visible = true)
+        }
+        override fun onToggleAutoPip(enabled: Boolean) {
+            preferences.setAutoPipEnabled(enabled)
+            syncSettingsSheetState(visible = true)
+        }
+        override fun onManagePin() {
+            PrivateVaultAuth.showManagePinDialog(this@MainActivity, preferences) {
+                syncSettingsSheetState(visible = uiState.settingsSheet.visible)
+            }
+        }
+        override fun onExportBackup() {
+            exportBackupLauncher.launch("videos_backup.json")
+        }
+        override fun onImportBackup() {
+            importBackupLauncher.launch(arrayOf("application/json", "*/*"))
+        }
+        override fun onCheckUpdates() {
+            checkForGitHubUpdates()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -685,14 +720,7 @@ class MainActivity : AppCompatActivity() {
                 privateUnlocked = true
                 setFilterMode(LibraryFilterEngine.FILTER_HIDDEN)
             }
-            5 -> LibraryDialogs.showSettingsDialog(
-                this,
-                preferences,
-                getCurrentVersionName(),
-                { exportBackupLauncher.launch("videos_backup.json") },
-                { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
-                { checkForGitHubUpdates() }
-            )
+            5 -> syncSettingsSheetState(visible = true)
             6 -> if (selectedFolder.isNotEmpty()) {
                 hiddenFolders.add(selectedFolder)
                 preferences.hideFolder(selectedFolder)
@@ -707,6 +735,20 @@ class MainActivity : AppCompatActivity() {
             }
             9 -> showStorageTelemetry()
         }
+    }
+
+    private fun syncSettingsSheetState(visible: Boolean) {
+        uiState = uiState.copy(
+            settingsSheet = SettingsSheetState(
+                visible = visible,
+                themeMode = preferences.themeMode,
+                seekStepSeconds = preferences.seekStepSeconds,
+                swapGestures = preferences.isSwapBrightnessVolume,
+                autoPip = preferences.isAutoPipEnabled,
+                hasPrivatePin = preferences.hasPrivatePin(),
+                versionName = getCurrentVersionName()
+            )
+        )
     }
 
     private fun handleVideoMenuAction(item: VideoItem, id: Int) {

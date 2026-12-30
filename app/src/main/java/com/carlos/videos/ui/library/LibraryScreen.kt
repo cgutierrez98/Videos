@@ -313,6 +313,21 @@ fun LibraryScreen(
             }
         }
     }
+
+    if (state.settingsSheet.visible) {
+        SettingsBottomSheet(
+            settings = state.settingsSheet,
+            onSelectTheme = callbacks::onSelectThemeMode,
+            onSelectSeekStep = callbacks::onSelectSeekStep,
+            onToggleSwapGestures = callbacks::onToggleSwapGestures,
+            onToggleAutoPip = callbacks::onToggleAutoPip,
+            onManagePin = callbacks::onManagePin,
+            onExportBackup = callbacks::onExportBackup,
+            onImportBackup = callbacks::onImportBackup,
+            onCheckUpdates = callbacks::onCheckUpdates,
+            onDismiss = callbacks::onDismissSettings
+        )
+    }
 }
 
 @Composable
