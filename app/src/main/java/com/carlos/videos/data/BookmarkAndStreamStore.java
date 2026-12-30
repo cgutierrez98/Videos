@@ -169,7 +169,7 @@ public final class BookmarkAndStreamStore {
         return !rest.isEmpty() && !rest.startsWith("/");
     }
 
-    static String deriveStreamTitle(String url) {
+    public static String deriveStreamTitle(String url) {
         if (url == null || url.trim().isEmpty()) {
             return "Stream";
         }
@@ -331,11 +331,11 @@ public final class BookmarkAndStreamStore {
     }
 
     // Delegated to JsonBackupCodec (pure-Java RFC 8259 JSON serializer & parser)
-    static String serializeBackupJson(BackupData data) {
+    public static String serializeBackupJson(BackupData data) {
         return JsonBackupCodec.serialize(data);
     }
 
-    static BackupData deserializeBackupJson(String json) {
+    public static BackupData deserializeBackupJson(String json) {
         return JsonBackupCodec.deserialize(json);
     }
 }
