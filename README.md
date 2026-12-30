@@ -44,13 +44,13 @@ Reproductor y biblioteca local de video para Android con diseño editorial oscur
 | Paquete | Clases | Responsabilidad |
 |---|---|---|
 | `ui/theme/` | `Color.kt`, `Type.kt`, `Theme.kt` | Tema editorial **Jetpack Compose + Material 3** (`VideosTheme`). |
-| `ui/library/` | `MainActivity.kt`, `LibraryScreen.kt`, `LibraryUiState.kt`, `LibraryDialogs.java` | Biblioteca en **Kotlin + Compose**, animaciones, *Hero Card* y diálogos Material. |
-| `ui/player/` | `VideoActivity.kt`, `PlayerScreen.kt`, `PlayerUiState.kt`, `PlayerDialogs.java` | Reproductor dual en **Kotlin + Compose**, overlays unificados, *scrubber* con vista previa, PiP y Cast. |
-| `player/` | `PlaybackEngine`, `NativePlaybackEngine`, `VlcPlaybackEngine`, `PlayerGestureController`, `AudioEqualizerController`, `VolumeBoostController`, `CastController`, `BackgroundAudioService` | Patrón Strategy del motor de reproducción, gestos, audio avanzado, Chromecast y servicio en segundo plano. |
-| `media/` | `ThumbnailLoader`, `SeekPreviewLoader`, `FrameCaptureHelper` | Miniaturas de biblioteca, vista previa al arrastrar y captura de fotogramas. |
-| `data/` | `VideoItem`, `VideoRepository`, `LibraryPreferences`, `PlaylistStore`, `BookmarkAndStreamStore`, `JsonBackupCodec`, `LibraryFilterEngine`, `StorageTelemetryAnalyzer` | Consultas `MediaStore`, persistencia, filtrado puro (State + Strategy), respaldo JSON y telemetría. |
-| `security/` | `PrivateVaultAuth` | Autenticación biométrica y gestión del PIN de la carpeta privada. |
-| `util/` | `VideoDurationFormatter`, `SystemBarInsets` | Utilidades compartidas de formato e insets de sistema. |
+| `ui/library/` | `MainActivity.kt`, `LibraryScreen.kt`, `LibraryUiState.kt`, `LibraryDialogs.kt` | Biblioteca en **Kotlin + Compose**, animaciones, *Hero Card* y diálogos Material. |
+| `ui/player/` | `VideoActivity.kt`, `PlayerScreen.kt`, `PlayerUiState.kt`, `PlayerDialogs.kt` | Reproductor dual en **Kotlin + Compose**, overlays unificados, *scrubber* con vista previa, PiP y Cast. |
+| `player/` | `PlaybackEngine.kt`, `NativePlaybackEngine.kt`, `VlcPlaybackEngine.kt`, `PlayerGestureController.kt`, `AudioEqualizerController.kt`, `VolumeBoostController.kt`, `CastController.kt`, `BackgroundAudioService.kt` | Patrón Strategy del motor de reproducción, gestos, audio avanzado, Chromecast y servicio en segundo plano. |
+| `media/` | `ThumbnailLoader.kt`, `SeekPreviewLoader.kt`, `FrameCaptureHelper.kt` | Miniaturas de biblioteca, vista previa al arrastrar y captura de fotogramas. |
+| `data/` | `VideoItem.kt`, `VideoRepository.kt`, `LibraryPreferences.kt`, `PlaylistStore.kt`, `BookmarkAndStreamStore.kt`, `JsonBackupCodec.kt`, `LibraryFilterEngine.kt`, `StorageTelemetryAnalyzer.kt`, `GitHubUpdateChecker.kt` | Consultas `MediaStore`, persistencia, filtrado puro (State + Strategy), respaldo JSON, telemetría y actualizaciones. |
+| `security/` | `PrivateVaultAuth.kt` | Autenticación biométrica y gestión del PIN de la carpeta privada. |
+| `util/` | `VideoDurationFormatter.kt`, `SystemBarInsets.kt` | Utilidades compartidas de formato e insets de sistema. |
 
 ## Privacidad y copias de seguridad
 
@@ -59,9 +59,9 @@ Reproductor y biblioteca local de video para Android con diseño editorial oscur
 
 ## Actualizaciones y GitHub Releases
 
-El proyecto incluye un sistema de comprobación de actualizaciones en **Ajustes → Actualizaciones** ([`GitHubUpdateChecker.java`](app/src/main/java/com/carlos/videos/data/GitHubUpdateChecker.java)) y un flujo de CI/CD en [`.github/workflows/release.yml`](.github/workflows/release.yml):
+El proyecto incluye un sistema de comprobación de actualizaciones en **Ajustes → Actualizaciones** ([`GitHubUpdateChecker.kt`](app/src/main/java/com/carlos/videos/data/GitHubUpdateChecker.kt)) y un flujo de CI/CD en [`.github/workflows/release.yml`](.github/workflows/release.yml):
 
-1. Antes de publicar, cambia `REPO_OWNER` (y `REPO_NAME` si aplica) en `app/src/main/java/com/carlos/videos/data/GitHubUpdateChecker.java`.
+1. Antes de publicar, cambia `REPO_OWNER` (y `REPO_NAME` si aplica) en `app/src/main/java/com/carlos/videos/data/GitHubUpdateChecker.kt`.
 2. (Opcional, recomendado para APKs de producción) Añade estos *Secrets* en GitHub (**Settings → Secrets and variables → Actions**):
    - `KEYSTORE_BASE64`
    - `KEYSTORE_PASSWORD`
