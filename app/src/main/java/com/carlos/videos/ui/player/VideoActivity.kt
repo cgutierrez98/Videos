@@ -308,6 +308,70 @@ class VideoActivity : AppCompatActivity() {
         override fun onOpenTracksDialog() = showTracksDialog()
         override fun onOpenEqualizerDialog() = showEqualizerDialog()
         override fun onToggleOrientation() = toggleOrientation()
+        override fun onDismissSheet() {
+            uiState = uiState.copy(activeSheet = PlayerSheet.NONE)
+            scheduleChromeHide()
+        }
+        override fun onSelectSpeedIndex(index: Int) {
+            if (index in SPEED_OPTIONS.indices) {
+                playbackSpeed = SPEED_OPTIONS[index]
+                uiState = uiState.copy(speedLabel = SPEED_LABELS[index], activeSheet = PlayerSheet.NONE)
+                applyPlaybackSpeed()
+                scheduleChromeHide()
+            }
+        }
+        override fun onToggleEq(enabled: Boolean) {
+            equalizerController.setEnabled(enabled)
+            activeEngine?.reapplyAudioEffects()
+            syncEqualizerSheetState()
+        }
+        override fun onSelectEqPreset(preset: Int) {
+            equalizerController.setEnabled(true)
+            equalizerController.applyPreset(preset)
+            activeEngine?.reapplyAudioEffects()
+            syncEqualizerSheetState()
+        }
+        override fun onEqBandChanged(bandIndex: Int, gainDb: Float) {
+            if (!equalizerController.isEnabled) equalizerController.setEnabled(true)
+            equalizerController.setBandGain(bandIndex, gainDb)
+            activeEngine?.reapplyAudioEffects()
+            syncEqualizerSheetState()
+        }
+        override fun onVolumeBoostChanged(percent: Int) {
+            volumeBoostController.boostPercent = percent
+            activeEngine?.reapplyAudioEffects()
+            syncEqualizerSheetState()
+        }
+        override fun onResetAudio() {
+            volumeBoostController.boostPercent = VolumeBoostController.MIN_PERCENT
+            equalizerController.resetToFlat()
+            activeEngine?.reapplyAudioEffects()
+            syncEqualizerSheetState()
+        }
+        override fun onAdjustAudioDelay(deltaMs: Int) {
+            val vlc = activeEngine?.vlcPlayer ?: return
+            vlc.audioDelay += deltaMs * 1000L
+            syncDelaySheetState()
+        }
+        override fun onResetAudioDelay() {
+            val vlc = activeEngine?.vlcPlayer ?: return
+            vlc.audioDelay = 0L
+            syncDelaySheetState()
+        }
+        override fun onAdjustSubDelay(deltaMs: Int) {
+            val vlc = activeEngine?.vlcPlayer ?: return
+            vlc.spuDelay += deltaMs * 1000L
+            syncDelaySheetState()
+        }
+        override fun onResetSubDelay() {
+            val vlc = activeEngine?.vlcPlayer ?: return
+            vlc.spuDelay = 0L
+            syncDelaySheetState()
+        }
+        override fun onSwitchToVlcForSync() {
+            saveCurrentPosition()
+            startVlcFallback()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -693,7 +757,7 @@ class VideoActivity : AppCompatActivity() {
             }
             4 -> showAbLoopDialog()
             5 -> subtitlePickerLauncher.launch(arrayOf("application/x-subrip", "text/vtt", "text/plain", "application/octet-stream", "*/*"))
-            6 -> PlayerDialogs.showSyncDelayDialog(this, activeEngine?.isVlc == true, activeEngine?.vlcPlayer, { saveCurrentPosition(); startVlcFallback() }, { scheduleChromeHide() })
+            6 -> showSyncDelaySheet()
             7 -> shareVideo()
             8 -> showBookmarksDialog()
             9 -> captureCurrentFrame()
@@ -828,7 +892,23 @@ class VideoActivity : AppCompatActivity() {
             loopVideo -> getString(R.string.loop_video_active)
             else -> ""
         }
-        uiState = uiState.copy(sleepBadgeText = sleepText, loopBadgeText = loopText, loopVideo = loopVideo)
+        val engineBadge = when {
+            activeEngine?.isVlc == true -> "VLC"
+            activeEngine != null -> "NATIVE"
+            else -> ""
+        }
+        val bookmarks = videoUri?.toString()?.let { key ->
+            bookmarkAndStreamStore.getBookmarks(key).map { it.positionMs }
+        } ?: emptyList()
+        uiState = uiState.copy(
+            sleepBadgeText = sleepText,
+            loopBadgeText = loopText,
+            loopVideo = loopVideo,
+            engineLabel = engineBadge,
+            abStartMs = abLoopStartMs,
+            abEndMs = abLoopEndMs,
+            bookmarkPositionsMs = bookmarks
+        )
     }
 
     private fun enterBackgroundAudioMode() {
@@ -940,10 +1020,37 @@ class VideoActivity : AppCompatActivity() {
     }
 
     private fun showEqualizerDialog() {
-        PlayerDialogs.showEqualizerDialog(this, equalizerController, volumeBoostController, {
-            activeEngine?.reapplyAudioEffects()
-            updateEqualizerUiFlag()
-        }) { scheduleChromeHide() }
+        syncEqualizerSheetState()
+        uiState = uiState.copy(activeSheet = PlayerSheet.EQUALIZER)
+    }
+
+    private fun syncEqualizerSheetState() {
+        uiState = uiState.copy(
+            eqEnabled = equalizerController.isEnabled,
+            eqPreset = equalizerController.preset,
+            eqBands = equalizerController.bandGains.toList(),
+            volumeBoostPercent = volumeBoostController.boostPercent,
+            isEqOrBoostActive = equalizerController.isEnabled || volumeBoostController.isBoostActive()
+        )
+    }
+
+    private fun showSyncDelaySheet() {
+        syncDelaySheetState()
+        uiState = uiState.copy(activeSheet = PlayerSheet.SYNC_DELAY)
+    }
+
+    private fun syncDelaySheetState() {
+        val vlc = activeEngine?.vlcPlayer
+        val engineBadge = when {
+            activeEngine?.isVlc == true -> "VLC"
+            activeEngine != null -> "NATIVE"
+            else -> ""
+        }
+        uiState = uiState.copy(
+            engineLabel = engineBadge,
+            audioDelayMs = if (vlc != null) (vlc.audioDelay / 1000f).toInt() else 0,
+            subDelayMs = if (vlc != null) (vlc.spuDelay / 1000f).toInt() else 0
+        )
     }
 
     private fun updateEqualizerUiFlag() {
@@ -1166,17 +1273,7 @@ class VideoActivity : AppCompatActivity() {
     }
 
     private fun showSpeedDialog() {
-        val currentIdx = SPEED_OPTIONS.indexOfFirst { abs(playbackSpeed - it) < 0.01f }.takeIf { it >= 0 } ?: 2
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.playback_speed)
-            .setSingleChoiceItems(SPEED_LABELS, currentIdx) { dialog, which ->
-                playbackSpeed = SPEED_OPTIONS[which]
-                uiState = uiState.copy(speedLabel = SPEED_LABELS[which])
-                applyPlaybackSpeed()
-                dialog.dismiss()
-                scheduleChromeHide()
-            }
-            .show()
+        uiState = uiState.copy(activeSheet = PlayerSheet.SPEED)
     }
 
     private fun applyPlaybackSpeed() {
@@ -1209,7 +1306,7 @@ class VideoActivity : AppCompatActivity() {
             this, activeEngine?.isVlc == true, activeEngine?.vlcPlayer,
             { saveCurrentPosition(); startVlcFallback() },
             { subtitlePickerLauncher.launch(arrayOf("application/x-subrip", "text/vtt", "text/plain", "application/octet-stream", "*/*")) },
-            { PlayerDialogs.showSyncDelayDialog(this, activeEngine?.isVlc == true, activeEngine?.vlcPlayer, { saveCurrentPosition(); startVlcFallback() }, { scheduleChromeHide() }) },
+            { showSyncDelaySheet() },
             { scheduleChromeHide() }
         )
     }

@@ -33,7 +33,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.Equalizer
@@ -223,7 +225,7 @@ fun PlayerScreen(
                     enter = fadeIn(tween(110)),
                     exit = fadeOut(tween(180))
                 ) {
-                    OverlayPill(text = state.gesturePillText, strong = true)
+                    GestureHudOverlay(text = state.gesturePillText)
                 }
             }
         }
@@ -262,6 +264,50 @@ fun PlayerScreen(
                 timeMs = state.scrubPreviewTimeMs,
                 bitmap = state.scrubPreviewBitmap
             )
+        }
+
+        // Floating "Next video" CTA in the last 10 seconds of a playlist item
+        val showNextPrompt = !state.inPipMode &&
+                state.hasPlaylist &&
+                state.canNext &&
+                state.durationMs > 15_000L &&
+                (state.durationMs - state.currentPositionMs) in 1..10_000L &&
+                !state.isScrubbing
+        AnimatedVisibility(
+            visible = showNextPrompt,
+            enter = fadeIn(tween(220)),
+            exit = fadeOut(tween(160)),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 18.dp, bottom = if (showChrome) 118.dp else 28.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = StudioOffWhite,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = callbacks::onNext)
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.next_video),
+                        color = CinemaBlack,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
+                    Icon(
+                        imageVector = Icons.Default.SkipNext,
+                        contentDescription = null,
+                        tint = CinemaBlack,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
         }
 
         // Bottom Controls Chrome
@@ -323,6 +369,41 @@ fun PlayerScreen(
                 )
             }
         }
+
+        // Native Compose Bottom Sheets
+        if (!state.inPipMode) {
+            when (state.activeSheet) {
+                PlayerSheet.SPEED -> SpeedBottomSheet(
+                    currentSpeedLabel = state.speedLabel,
+                    onSelectSpeed = callbacks::onSelectSpeedIndex,
+                    onDismiss = callbacks::onDismissSheet
+                )
+                PlayerSheet.EQUALIZER -> EqualizerBottomSheet(
+                    eqEnabled = state.eqEnabled,
+                    eqPreset = state.eqPreset,
+                    eqBands = state.eqBands,
+                    volumeBoostPercent = state.volumeBoostPercent,
+                    onToggleEq = callbacks::onToggleEq,
+                    onSelectPreset = callbacks::onSelectEqPreset,
+                    onBandChanged = callbacks::onEqBandChanged,
+                    onBoostChanged = callbacks::onVolumeBoostChanged,
+                    onReset = callbacks::onResetAudio,
+                    onDismiss = callbacks::onDismissSheet
+                )
+                PlayerSheet.SYNC_DELAY -> SyncDelayBottomSheet(
+                    usingVlc = state.engineLabel == "VLC",
+                    audioDelayMs = state.audioDelayMs,
+                    subDelayMs = state.subDelayMs,
+                    onAdjustAudioDelay = callbacks::onAdjustAudioDelay,
+                    onResetAudioDelay = callbacks::onResetAudioDelay,
+                    onAdjustSubDelay = callbacks::onAdjustSubDelay,
+                    onResetSubDelay = callbacks::onResetSubDelay,
+                    onSwitchToVlc = callbacks::onSwitchToVlcForSync,
+                    onDismiss = callbacks::onDismissSheet
+                )
+                PlayerSheet.NONE -> Unit
+            }
+        }
     }
 }
 
@@ -363,14 +444,36 @@ private fun PlayerHeaderBar(state: PlayerUiState, callbacks: PlayerCallbacks) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (state.details.isNotEmpty()) {
-                Text(
-                    text = state.details,
-                    color = Color(0xB8F5F5F7),
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 11.5.sp,
-                    maxLines = 1
-                )
+            if (state.details.isNotEmpty() || state.engineLabel.isNotEmpty()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (state.details.isNotEmpty()) {
+                        Text(
+                            text = state.details,
+                            color = Color(0xB8F5F5F7),
+                            fontFamily = FontFamily.SansSerif,
+                            fontSize = 11.5.sp,
+                            maxLines = 1
+                        )
+                    }
+                    if (state.engineLabel.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = Color(0x28FFFFFF)
+                        ) {
+                            Text(
+                                text = state.engineLabel,
+                                color = StudioOffWhite,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
         IconButton(onClick = callbacks::onOpenCast) {
@@ -637,6 +740,10 @@ private fun PlayerBottomControls(state: PlayerUiState, callbacks: PlayerCallback
             )
             SlimCinemaScrubber(
                 fraction = sliderFraction,
+                durationMs = state.durationMs,
+                abStartMs = state.abStartMs,
+                abEndMs = state.abEndMs,
+                bookmarkPositionsMs = state.bookmarkPositionsMs,
                 enabled = state.durationMs > 0L,
                 isScrubbing = state.isScrubbing,
                 onScrubStart = { f -> callbacks.onScrubStart((f * state.durationMs).toLong()) },
@@ -730,6 +837,10 @@ private fun PlayerBottomControls(state: PlayerUiState, callbacks: PlayerCallback
 @Composable
 private fun SlimCinemaScrubber(
     fraction: Float,
+    durationMs: Long,
+    abStartMs: Long,
+    abEndMs: Long,
+    bookmarkPositionsMs: List<Long>,
     enabled: Boolean,
     isScrubbing: Boolean,
     onScrubStart: (Float) -> Unit,
@@ -794,6 +905,21 @@ private fun SlimCinemaScrubber(
                 .clip(CircleShape)
                 .background(Color(0x40FFFFFF))
         )
+        // A-B loop segment highlight
+        if (durationMs > 0L && abStartMs >= 0L && abEndMs > abStartMs) {
+            val startF = (abStartMs.toFloat() / durationMs).coerceIn(0f, 1f)
+            val endF = (abEndMs.toFloat() / durationMs).coerceIn(startF, 1f)
+            val startPx = (widthPx * startF).roundToInt()
+            val segWidthDp = with(density) { ((endF - startF) * widthPx).coerceAtLeast(2f).toDp() }
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(startPx, 0) }
+                    .width(segWidthDp)
+                    .height(trackHeight)
+                    .clip(CircleShape)
+                    .background(Color(0xAAFFFFFF))
+            )
+        }
         // Active progress
         Box(
             modifier = Modifier
@@ -802,6 +928,21 @@ private fun SlimCinemaScrubber(
                 .clip(CircleShape)
                 .background(StudioOffWhite)
         )
+        // Bookmark marker dots
+        if (durationMs > 0L && bookmarkPositionsMs.isNotEmpty()) {
+            val dotPx = with(density) { 4.dp.toPx() }
+            bookmarkPositionsMs.forEach { posMs ->
+                val f = (posMs.toFloat() / durationMs).coerceIn(0f, 1f)
+                val dotX = ((widthPx - dotPx) * f).roundToInt()
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(dotX, 0) }
+                        .size(4.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xE6FFFFFF))
+                )
+            }
+        }
         // Minimal thumb
         Box(
             modifier = Modifier
@@ -810,6 +951,62 @@ private fun SlimCinemaScrubber(
                 .clip(CircleShape)
                 .background(StudioOffWhite)
         )
+    }
+}
+
+@Composable
+private fun GestureHudOverlay(text: String) {
+    val percentMatch = remember(text) { Regex("""(\d{1,3})\s*%""").find(text) }
+    val percentValue = percentMatch?.groupValues?.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 100)
+    val lower = text.lowercase()
+    val isVolume = lower.contains("vol")
+    val isBrightness = lower.contains("brill") || lower.contains("bright")
+
+    if (percentValue != null && (isVolume || isBrightness)) {
+        Surface(
+            shape = CircleShape,
+            color = GlassFillStrong,
+            border = BorderStroke(0.5.dp, Color(0x40FFFFFF))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = if (isVolume) Icons.AutoMirrored.Filled.VolumeUp else Icons.Default.BrightnessMedium,
+                    contentDescription = null,
+                    tint = StudioOffWhite,
+                    modifier = Modifier.size(18.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(88.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(Color(0x40FFFFFF))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(percentValue / 100f)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(StudioOffWhite)
+                    )
+                }
+                Text(
+                    text = "$percentValue%",
+                    color = StudioOffWhite,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.5.sp,
+                    modifier = Modifier.widthIn(min = 34.dp),
+                    textAlign = TextAlign.End
+                )
+            }
+        }
+    } else {
+        OverlayPill(text = text, strong = true)
     }
 }
 

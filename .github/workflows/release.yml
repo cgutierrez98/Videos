@@ -40,32 +40,6 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest
 
-      - name: Build APK
-        id: build_apk
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "Building signed release APK..."
-            echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
-            ./gradlew assembleRelease \
-              -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/release.keystore" \
-              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-            rm -f release.keystore
-            APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          else
-            echo "Signing secrets not configured; building debug APK as fallback..."
-            ./gradlew assembleDebug
-            APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
-          fi
-          echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
-          echo "Generated APK: $APK_PATH"
-
       - name: Determine release tag
         id: release_tag
         run: |
@@ -77,6 +51,38 @@ jobs:
             TAG="v1.0.0-manual-${{ github.run_number }}"
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK
+        id: build_apk
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RELEASE_TAG: ${{ steps.release_tag.outputs.tag }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Building signed release APK..."
+            echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/release.keystore" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            rm -f release.keystore
+            SRC_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+            APK_PATH="app/build/outputs/apk/release/Videos-${RELEASE_TAG}.apk"
+          else
+            echo "Signing secrets not configured; building debug APK as fallback..."
+            ./gradlew assembleDebug
+            SRC_APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+            APK_PATH="app/build/outputs/apk/debug/Videos-${RELEASE_TAG}-debug.apk"
+          fi
+          if [ "$SRC_APK" != "$APK_PATH" ]; then
+            cp "$SRC_APK" "$APK_PATH"
+          fi
+          echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
+          echo "Generated APK: $APK_PATH"
 
       - name: Create GitHub Release and upload APK
         uses: softprops/action-gh-release@v2

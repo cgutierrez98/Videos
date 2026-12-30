@@ -42,6 +42,17 @@ enum class LibraryEmptyReason {
 }
 
 @Immutable
+data class SettingsSheetState(
+    val visible: Boolean = false,
+    val themeMode: Int = 0,
+    val seekStepSeconds: Int = 10,
+    val swapGestures: Boolean = false,
+    val autoPip: Boolean = false,
+    val hasPrivatePin: Boolean = false,
+    val versionName: String = ""
+)
+
+@Immutable
 data class LibraryUiState(
     val filterMode: Int = 0,
     val gridMode: Boolean = true,
@@ -63,7 +74,8 @@ data class LibraryUiState(
     val telemetryBannerText: String = "",
     val hasHiddenFolders: Boolean = false,
     val emptyReason: LibraryEmptyReason = LibraryEmptyReason.LOADING,
-    val darkTheme: Boolean = true
+    val darkTheme: Boolean = true,
+    val settingsSheet: SettingsSheetState = SettingsSheetState()
 )
 
 interface LibraryCallbacks {
@@ -96,4 +108,13 @@ interface LibraryCallbacks {
     fun onOpenContextMenuAnchor(item: VideoItem, anchor: View) {}
     fun isPlaylistVideoMovable(item: VideoItem): Pair<Boolean, Boolean> = false to false
     fun getUriString(uri: Uri): String = uri.toString()
+    fun onDismissSettings() {}
+    fun onSelectThemeMode(mode: Int) {}
+    fun onSelectSeekStep(seconds: Int) {}
+    fun onToggleSwapGestures(enabled: Boolean) {}
+    fun onToggleAutoPip(enabled: Boolean) {}
+    fun onManagePin() {}
+    fun onExportBackup() {}
+    fun onImportBackup() {}
+    fun onCheckUpdates() {}
 }
