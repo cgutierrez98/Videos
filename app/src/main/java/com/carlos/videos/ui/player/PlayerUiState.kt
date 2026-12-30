@@ -3,6 +3,13 @@ package com.carlos.videos.ui.player
 import android.graphics.Bitmap
 import androidx.compose.runtime.Immutable
 
+enum class PlayerSheet {
+    NONE,
+    SPEED,
+    EQUALIZER,
+    SYNC_DELAY
+}
+
 @Immutable
 data class PlayerUiState(
     val title: String = "",
@@ -37,7 +44,14 @@ data class PlayerUiState(
     val engineLabel: String = "",
     val abStartMs: Long = -1L,
     val abEndMs: Long = -1L,
-    val bookmarkPositionsMs: List<Long> = emptyList()
+    val bookmarkPositionsMs: List<Long> = emptyList(),
+    val activeSheet: PlayerSheet = PlayerSheet.NONE,
+    val eqEnabled: Boolean = false,
+    val eqPreset: Int = 0,
+    val eqBands: List<Float> = List(5) { 0f },
+    val volumeBoostPercent: Int = 100,
+    val audioDelayMs: Int = 0,
+    val subDelayMs: Int = 0
 )
 
 interface PlayerCallbacks {
@@ -63,4 +77,16 @@ interface PlayerCallbacks {
     fun onOpenTracksDialog()
     fun onOpenEqualizerDialog()
     fun onToggleOrientation()
+    fun onDismissSheet() {}
+    fun onSelectSpeedIndex(index: Int) {}
+    fun onToggleEq(enabled: Boolean) {}
+    fun onSelectEqPreset(preset: Int) {}
+    fun onEqBandChanged(bandIndex: Int, gainDb: Float) {}
+    fun onVolumeBoostChanged(percent: Int) {}
+    fun onResetAudio() {}
+    fun onAdjustAudioDelay(deltaMs: Int) {}
+    fun onResetAudioDelay() {}
+    fun onAdjustSubDelay(deltaMs: Int) {}
+    fun onResetSubDelay() {}
+    fun onSwitchToVlcForSync() {}
 }

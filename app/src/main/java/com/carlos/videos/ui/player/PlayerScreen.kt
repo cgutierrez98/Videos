@@ -369,6 +369,41 @@ fun PlayerScreen(
                 )
             }
         }
+
+        // Native Compose Bottom Sheets
+        if (!state.inPipMode) {
+            when (state.activeSheet) {
+                PlayerSheet.SPEED -> SpeedBottomSheet(
+                    currentSpeedLabel = state.speedLabel,
+                    onSelectSpeed = callbacks::onSelectSpeedIndex,
+                    onDismiss = callbacks::onDismissSheet
+                )
+                PlayerSheet.EQUALIZER -> EqualizerBottomSheet(
+                    eqEnabled = state.eqEnabled,
+                    eqPreset = state.eqPreset,
+                    eqBands = state.eqBands,
+                    volumeBoostPercent = state.volumeBoostPercent,
+                    onToggleEq = callbacks::onToggleEq,
+                    onSelectPreset = callbacks::onSelectEqPreset,
+                    onBandChanged = callbacks::onEqBandChanged,
+                    onBoostChanged = callbacks::onVolumeBoostChanged,
+                    onReset = callbacks::onResetAudio,
+                    onDismiss = callbacks::onDismissSheet
+                )
+                PlayerSheet.SYNC_DELAY -> SyncDelayBottomSheet(
+                    usingVlc = state.engineLabel == "VLC",
+                    audioDelayMs = state.audioDelayMs,
+                    subDelayMs = state.subDelayMs,
+                    onAdjustAudioDelay = callbacks::onAdjustAudioDelay,
+                    onResetAudioDelay = callbacks::onResetAudioDelay,
+                    onAdjustSubDelay = callbacks::onAdjustSubDelay,
+                    onResetSubDelay = callbacks::onResetSubDelay,
+                    onSwitchToVlc = callbacks::onSwitchToVlcForSync,
+                    onDismiss = callbacks::onDismissSheet
+                )
+                PlayerSheet.NONE -> Unit
+            }
+        }
     }
 }
 
