@@ -16,7 +16,7 @@ Reproductor y biblioteca local de video para Android con diseño editorial oscur
 - **Tema claro / oscuro / sistema** con contraste adaptado en ambos modos.
 
 ### Reproductor Pro
-- **Doble motor**: `VideoView` nativo con cambio automático a **LibVLC 3.6.0** para formatos avanzados (`.mkv`, `.avi`, `.ts`, `.flv`, `.wmv`, `.m3u8`, etc.).
+- **Doble motor**: `VideoView` nativo con cambio automático a **LibVLC 3.6.5** para formatos avanzados (`.mkv`, `.avi`, `.ts`, `.flv`, `.wmv`, `.m3u8`, etc.).
 - **Streams de red**: reproducción directa de enlaces `HTTP`, `HTTPS`, `RTSP` y `HLS (.m3u8)` con historial reciente.
 - **Gestos avanzados**:
   - Doble toque para avanzar/retroceder según el intervalo configurado (`5`, `10`, `15` o `30 s`).
@@ -37,7 +37,7 @@ Reproductor y biblioteca local de video para Android con diseño editorial oscur
   - `androidx.appcompat:appcompat:1.6.1`
   - `androidx.core:core-ktx:1.10.1`
   - `com.google.android.material:material:1.10.0`
-  - `org.videolan.android:libvlc-all:3.6.0`
+  - `org.videolan.android:libvlc-all:3.6.5`
 
 ## Estructura del código (`app/src/main/java/com/carlos/videos/`)
 
