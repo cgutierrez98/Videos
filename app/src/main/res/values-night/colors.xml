@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="library_background">#FF111112</color>
-    <color name="library_surface">#FF1A1D19</color>
-    <color name="library_text_primary">#FFF4F4ED</color>
-    <color name="library_text_secondary">#FF9EA496</color>
-    <color name="library_accent">#FFD2FF00</color>
-    <color name="library_accent_text">#FFD2FF00</color>
-    <color name="library_on_accent">#FF111112</color>
-    <color name="library_accent_soft">#FF262C16</color>
-    <color name="library_outline">#FF2D322A</color>
-    <color name="thumbnail_placeholder">#FF161914</color>
-    <color name="library_banner_bg">#FF1D211A</color>
+    <color name="library_background">#FF0A0A0C</color>
+    <color name="library_surface">#FF141417</color>
+    <color name="library_text_primary">#FFF5F5F7</color>
+    <color name="library_text_secondary">#FF9A9AA3</color>
+    <color name="library_accent">#FFF5F5F7</color>
+    <color name="library_accent_text">#FFF5F5F7</color>
+    <color name="library_on_accent">#FF0A0A0C</color>
+    <color name="library_accent_soft">#FF25252C</color>
+    <color name="library_outline">#FF27272D</color>
+    <color name="thumbnail_placeholder">#FF111114</color>
+    <color name="library_banner_bg">#FF1C1C21</color>
     <color name="video_progress_track">#4DFFFFFF</color>
-    <color name="video_progress_fill">#FFD2FF00</color>
-    <color name="library_ripple">#33D2FF00</color>
-    <color name="danger_color">#FFFF5252</color>
+    <color name="video_progress_fill">#FFF5F5F7</color>
+    <color name="library_ripple">#22F5F5F7</color>
+    <color name="danger_color">#FFFF453A</color>
 </resources>

@@ -13,6 +13,7 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@color/library_background</item>
         <item name="android:windowLightNavigationBar">false</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Videos.Dialog</item>
     </style>
 
     <style name="Theme.Videos.Player" parent="Theme.MaterialComponents.DayNight.NoActionBar">
@@ -29,5 +30,6 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="p">shortEdges</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Videos.Dialog</item>
     </style>
 </resources>

@@ -2,26 +2,31 @@ package com.carlos.videos.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Brand & Editorial Palette (landonorris.com inspired)
-val Obsidian = Color(0xFF111112)
-val OliveCharcoal = Color(0xFF1A1D19)
-val OliveBannerDark = Color(0xFF1D211A)
-val OlivePlaceholderDark = Color(0xFF161914)
-val OliveOutlineDark = Color(0xFF2D322A)
-val OliveSoftDark = Color(0xFF262C16)
+// Cinema-Minimal Neutral Palette (Apple TV / Infuse inspired)
+val CinemaBlack = Color(0xFF0A0A0C)
+val Obsidian = CinemaBlack
+val GraphiteSurface = Color(0xFF141417)
+val GraphiteElevated = Color(0xFF1C1C21)
+val GraphitePlaceholder = Color(0xFF111114)
+val GraphiteOutline = Color(0xFF27272D)
+val GraphiteSoft = Color(0xFF25252C)
 
-val OffWhite = Color(0xFFF4F4ED)
+val StudioOffWhite = Color(0xFFF5F5F7)
+val OffWhite = StudioOffWhite
 val PureWhite = Color(0xFFFFFFFF)
-val LightBanner = Color(0xFFECEFE4)
-val LightPlaceholder = Color(0xFFE5E8DF)
-val LightOutline = Color(0xFFD5D8CE)
-val LightSoft = Color(0xFFEAF7B0)
+val LightBanner = Color(0xFFEBEBEF)
+val LightPlaceholder = Color(0xFFE4E4E8)
+val LightOutline = Color(0xFFDCDCE2)
+val LightSoft = Color(0xFFE2E2E8)
 
-val ElectricLime = Color(0xFFD2FF00)
-val ElectricLimeTextLight = Color(0xFF4E5E00)
+// Kept alias names so PlayerScreen and other callers continue compiling seamlessly
+val StudioAccentDark = StudioOffWhite
+val ElectricLime = StudioOffWhite
+val StudioAccentLight = Color(0xFF141417)
+val ElectricLimeTextLight = StudioAccentLight
 
-val TextSecondaryDark = Color(0xFF9EA496)
-val TextSecondaryLight = Color(0xFF535450)
+val TextSecondaryDark = Color(0xFF9A9AA3)
+val TextSecondaryLight = Color(0xFF6E6E73)
 
-val DangerDark = Color(0xFFFF5252)
-val DangerLight = Color(0xFFD32F2F)
+val DangerDark = Color(0xFFFF453A)
+val DangerLight = Color(0xFFD92D20)
